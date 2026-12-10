@@ -12,7 +12,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <script>
-    GAS_API_URL="AKfycbzVO058kDmgJGPn5itxQMqE1o3k9WiJE1zdb_cgO56O"
     tailwind.config = {
       theme: {
         extend: {
@@ -853,13 +852,13 @@ function flattenSchemaToRows(schema) {
 // นำ Web App URL ที่ลงท้ายด้วย /exec จากการ Deploy Code.gs มาวางในเครื่องหมายคำพูดด้านล่าง
 // หากปล่อยว่างไว้ ระบบจะทำงานในโหมด Preview (Mock) บนเบราว์เซอร์ หรือโหมด GAS อัตโนมัติเมื่อรันใน GAS
 // ============================================================================
-const GAS_API_URL = '';
+const GAS_API_URL = 'AKfycbzVO058kDmgJGPn5itxQMqE1o3k9WiJE1zdb_cgO56O';
 
 const RESOLVED_GAS_API_URL = (() => {
   const raw = String(GAS_API_URL || '').trim();
   if (!raw) return '';
   if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-  return `https://script.google.com/macros/s/${raw}/exec`;
+  return [https://script.google.com/macros/s/$](https://script.google.com/macros/s/$){raw}/exec';+Date.now();
 })();
 const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
 const HAS_REMOTE_API = Boolean(RESOLVED_GAS_API_URL);

@@ -853,7 +853,7 @@ function flattenSchemaToRows(schema) {
 // หากปล่อยว่างไว้ ระบบจะทำงานในโหมด Preview (Mock) บนเบราว์เซอร์ หรือโหมด GAS อัตโนมัติเมื่อรันใน GAS
 // ============================================================================
 // ใส่ Web App URL เต็ม (ลงท้ายด้วย /exec) จาก Google Apps Script -> Deploy -> Manage deployments
-const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzVO058kDmgJGPn5itxQMqE1o3k9WiJE1zdb_cgO56O/exec';
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwNd3TVD-DYaj6PU1EWjZGajgkAZQZmV9gxLdvD7MZk3wJQVfnWcs2OgvghMiFK_584fQ/exec';
 
 const RESOLVED_GAS_API_URL = (() => {
   const raw = String(GAS_API_URL || (typeof window !== 'undefined' ? window.GAS_API_URL : '') || '').trim();

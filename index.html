@@ -852,13 +852,14 @@ function flattenSchemaToRows(schema) {
 // นำ Web App URL ที่ลงท้ายด้วย /exec จากการ Deploy Code.gs มาวางในเครื่องหมายคำพูดด้านล่าง
 // หากปล่อยว่างไว้ ระบบจะทำงานในโหมด Preview (Mock) บนเบราว์เซอร์ หรือโหมด GAS อัตโนมัติเมื่อรันใน GAS
 // ============================================================================
-const GAS_API_URL = 'AKfycbzVO058kDmgJGPn5itxQMqE1o3k9WiJE1zdb_cgO56O';
+// ใส่ Web App URL เต็ม (ลงท้ายด้วย /exec) จาก Google Apps Script -> Deploy -> Manage deployments
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzVO058kDmgJGPn5itxQMqE1o3k9WiJE1zdb_cgO56O/exec';
 
 const RESOLVED_GAS_API_URL = (() => {
-  const raw = String(GAS_API_URL || '').trim();
+  const raw = String(GAS_API_URL || (typeof window !== 'undefined' ? window.GAS_API_URL : '') || '').trim();
   if (!raw) return '';
   if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-  return [https://script.google.com/macros/s/$](https://script.google.com/macros/s/$){raw}/exec';+Date.now();
+  return `https://script.google.com/macros/s/${raw}/exec`;
 })();
 const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
 const HAS_REMOTE_API = Boolean(RESOLVED_GAS_API_URL);
@@ -897,8 +898,10 @@ async function callServer(fnName, ...args) {
     });
   }
   if (HAS_REMOTE_API) {
-    const resp = await fetch(RESOLVED_GAS_API_URL, {
+    const sep = RESOLVED_GAS_API_URL.includes('?') ? '&' : '?';
+    const resp = await fetch(`${RESOLVED_GAS_API_URL}${sep}t=${Date.now()}`, {
       method: 'POST',
+      cache: 'no-store',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: fnName, args })
@@ -1438,7 +1441,29 @@ function applyBanner(url) {
 // ============================================================================
 let publicPhaseChartInst = null;
 
+function getEmptyPublicSummary() {
+  const networkStats = {};
+  NST4_NETWORKS.forEach(net => { networkStats[net] = { total: 0, evaluated: 0 }; });
+  return {
+    totalSchools: 0,
+    totalStudents: 0,
+    totalTeachers: 0,
+    pdfSubmitted: 0,
+    fullCompleted: 0,
+    districtCompMean: 0,
+    districtPhase1Mean: 0,
+    districtPhase2Mean: 0,
+    districtPhase3Mean: 0,
+    districtWeightedMean: 0,
+    districtQualityLevel: 'ยังไม่ประเมิน',
+    phaseSubmitted: { components: 0, phase1: 0, phase2: 0, phase3: 0 },
+    networkStats
+  };
+}
+
 async function refreshPublicLandingData() {
+  // แสดงโครงร่างแดชบอร์ดครบทุกส่วนทันที (ไม่ปล่อยว่าง) แล้วค่อยอัปเดตตัวเลขจริงจาก Google Sheets
+  renderPublicLandingDashboard(getEmptyPublicSummary());
   try {
     const init = await callServer('getPublicInitData');
     if (init.success) {
@@ -1453,10 +1478,11 @@ async function refreshPublicLandingData() {
       if (yb) yb.textContent = STATE.academicYear;
       applyBanner(init.bannerUrl);
       document.getElementById('schoolNameList').innerHTML = STATE.schoolNames.map(n => `<option value="${esc(n)}"></option>`).join('');
-      if (init.publicSummary) renderPublicLandingDashboard(init.publicSummary);
+      renderPublicLandingDashboard(init.publicSummary || getEmptyPublicSummary());
     }
   } catch (e) {
-    toast('โหลดข้อมูลเริ่มต้นไม่สำเร็จ: ' + e.message, 'error');
+    renderPublicLandingDashboard(getEmptyPublicSummary());
+    toast('ไม่สามารถดึงข้อมูลล่าสุดจาก Google Sheets ได้ กรุณาตรวจสอบลิงก์ GAS_API_URL', 'warn');
   }
 }
 

@@ -391,22 +391,10 @@
 
             <div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 leading-relaxed">
               <i class="fa-solid fa-circle-info text-navy-600 mr-1"></i>
-              สถานศึกษาสามารถเข้าสู่ระบบเพื่ออัปโหลดไฟล์ PDF หลักสูตร (สูงสุด 300 MB) ทำแบบประเมินตนเอง และพิมพ์รายงานสรุปผลแบบ Thai Sarabun
+              สถานศึกษาสามารถเข้าสู่ระบบเพื่อนำเข้าไฟล์หลักสูตรสถานศึกษา (PDF) ประเมินตนเองตามระยะ และพิมพ์รายงานสรุปผลการประเมิน
             </div>
 
-            <div id="demoQuickLogin" class="hidden pt-3 border-t border-slate-100">
-              <p class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-2.5">
-                <i class="fa-solid fa-flask mr-1"></i> <b>โหมดตัวอย่าง (Preview Mode):</b> ทดลองเข้าใช้งานได้ทันทีทั้ง 2 มุมมอง
-              </p>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="quickDemoLogin('school')" class="text-xs py-2 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-medium">
-                  <i class="fa-solid fa-school mr-1"></i> ทดลองเป็นโรงเรียน
-                </button>
-                <button type="button" onclick="quickDemoLogin('admin')" class="text-xs py-2 px-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-medium">
-                  <i class="fa-solid fa-user-shield mr-1"></i> ทดลองเป็นแอดมิน
-                </button>
-              </div>
-            </div>
+
           </form>
         </div>
       </div>
@@ -504,7 +492,7 @@
     <main id="mainContent" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6"></main>
 
     <footer class="no-print px-6 py-4 text-center text-xs text-slate-400 border-t border-slate-200/70 bg-white/60">
-      ระบบประเมินหลักสูตรสถานศึกษา • สำนักงานเขตพื้นที่การศึกษาประถมศึกษานครศรีธรรมราช เขต 4 (ฐานข้อมูล Google Sheets &amp; Google Drive)
+      ระบบประเมินหลักสูตรสถานศึกษา • สำนักงานเขตพื้นที่การศึกษาประถมศึกษานครศรีธรรมราช เขต 4
     </footer>
   </div>
 </div>
@@ -867,8 +855,14 @@ function flattenSchemaToRows(schema) {
 // ============================================================================
 const GAS_API_URL = '';
 
+const RESOLVED_GAS_API_URL = (() => {
+  const raw = String(GAS_API_URL || '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+  return `https://script.google.com/macros/s/${raw}/exec`;
+})();
 const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
-const HAS_REMOTE_API = Boolean(GAS_API_URL && GAS_API_URL.trim().startsWith('http'));
+const HAS_REMOTE_API = Boolean(RESOLVED_GAS_API_URL);
 
 const STATE = {
   loginRole: 'school',
@@ -904,7 +898,7 @@ async function callServer(fnName, ...args) {
     });
   }
   if (HAS_REMOTE_API) {
-    const resp = await fetch(GAS_API_URL.trim(), {
+    const resp = await fetch(RESOLVED_GAS_API_URL, {
       method: 'POST',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1066,7 +1060,7 @@ const MockGAS = (() => {
           if (p.username === db.settings.admin_user && p.password === db.settings.admin_pass) {
             return { success: true, role: 'admin', user: { username: p.username, displayName: 'ผู้ดูแลระบบ สพป.นครศรีธรรมราช เขต 4' } };
           }
-          return { success: false, message: 'ชื่อผู้ใช้หรือรหัสผ่านแอดมินไม่ถูกต้อง (ตัวอย่าง: admin / nst4@2569)' };
+          return { success: false, message: 'ชื่อผู้ใช้หรือรหัสผ่านผู้ดูแลระบบไม่ถูกต้อง' };
         }
         const s = db.schools.find(x => x.schoolCode === p.password && x.schoolName.trim() === p.username.trim());
         if (s) return { success: true, role: 'school', school: s };
@@ -1632,7 +1626,6 @@ function renderPublicLandingDashboard(sum) {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
-  if (!IS_GAS && !HAS_REMOTE_API) document.getElementById('demoQuickLogin').classList.remove('hidden');
   showLoader('กำลังโหลดข้อมูลภาพรวมเขตพื้นที่...');
   try {
     await refreshPublicLandingData();
@@ -1665,18 +1658,6 @@ function togglePassVisibility() {
   const ico = document.getElementById('icoPassEye');
   if (inp.type === 'password') { inp.type = 'text'; ico.className = 'fa-regular fa-eye-slash'; }
   else { inp.type = 'password'; ico.className = 'fa-regular fa-eye'; }
-}
-
-function quickDemoLogin(role) {
-  setLoginRole(role);
-  if (role === 'school') {
-    document.getElementById('inpUsername').value = 'โรงเรียนวัดโมคลาน';
-    document.getElementById('inpPassword').value = '80040001';
-  } else {
-    document.getElementById('inpUsername').value = 'admin';
-    document.getElementById('inpPassword').value = 'nst4@2569';
-  }
-  document.getElementById('loginForm').requestSubmit();
 }
 
 async function handleLoginSubmit(e) {
@@ -1802,13 +1783,13 @@ function renderSidebar() {
       ${navBtn('admin_questions', 'fa-pen-to-square', 'จัดการข้อคำถามแบบประเมิน')}
       ${navBtn('admin_settings', 'fa-sliders', 'กำหนดระยะ / แบนเนอร์ / ตั้งค่า')}
 
-      <div class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">โครงสร้างแบบประเมิน (ทั้ง 2 มุมมอง)</div>
+      <div class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">โครงสร้างแบบประเมินหลักสูตร</div>
       <div class="px-1 pb-2">
         <button onclick="openQuickSchoolPicker()" class="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
           <i class="fa-solid fa-eye"></i> สลับเข้าดูมุมมองโรงเรียน
         </button>
       </div>
-      ${navBtn('ref_profile_schema', 'fa-id-card', 'ข้อมูลพื้นฐานสถานศึกษา', 'ลิสต์')}
+      ${navBtn('ref_profile_schema', 'fa-id-card', 'ข้อมูลพื้นฐานสถานศึกษา')}
       ${adminRefPhaseBtn('ref_components', 'components', 'fa-list-check', 'ตรวจสอบองค์ประกอบหลักสูตร')}
       ${adminRefPhaseBtn('ref_phase1', 'phase1', 'fa-1', 'ระยะที่ 1 ก่อนใช้หลักสูตร')}
       ${adminRefPhaseBtn('ref_phase2', 'phase2', 'fa-2', 'ระยะที่ 2 ระหว่างใช้หลักสูตร')}
@@ -1825,14 +1806,14 @@ function renderSidebar() {
 
       <div class="px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-300/90 flex items-center justify-between">
         <span>แบบประเมินตามระยะ</span>
-        <span class="text-[9px] text-emerald-300">● ไฟวิ่ง = เปิด</span>
+        <span class="text-[9px] text-sky-300">สถานะเปิด / ปิด</span>
       </div>
       ${schoolPhaseNavBtn('eval_components', 'components', 'fa-list-check', `องค์ประกอบหลักสูตร (${getPhaseItemCount('components')} ข้อ)`)}
       ${schoolPhaseNavBtn('eval_phase1', 'phase1', 'fa-1', 'ระยะที่ 1 ก่อนใช้หลักสูตร')}
       ${schoolPhaseNavBtn('eval_phase2', 'phase2', 'fa-2', 'ระยะที่ 2 ระหว่างใช้หลักสูตร')}
       ${schoolPhaseNavBtn('eval_phase3', 'phase3', 'fa-3', 'ระยะที่ 3 หลังใช้หลักสูตร')}
       <div class="pt-2">
-        ${navBtn('eval_summary', 'fa-file-contract', 'รายงานสรุปผล (Thai Sarabun)')}
+        ${navBtn('eval_summary', 'fa-file-contract', 'รายงานสรุปผลการประเมิน')}
       </div>
     `;
   }
@@ -1960,7 +1941,7 @@ function renderSchoolDashboard(main) {
           <i class="fa-solid fa-book-open mr-1.5"></i>เปิดอ่าน / อัปโหลด PDF หลักสูตร
         </button>
         <button onclick="navigateTo('eval_summary')" class="px-4 py-2 rounded-xl bg-navy-700 hover:bg-navy-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-          <i class="fa-solid fa-print mr-1.5"></i>รายงานสรุปผล (Thai Sarabun)
+          <i class="fa-solid fa-print mr-1.5"></i>รายงานสรุปผลการประเมิน
         </button>
       </div>
     </div>
@@ -1976,7 +1957,7 @@ function renderSchoolDashboard(main) {
           <div class="text-sm font-bold">${openLabels.length ? openLabels.join(' • ') : 'ปิดรับการประเมินชั่วคราวทุกระยะ'}</div>
         </div>
       </div>
-      <span class="text-xs px-3 py-1 rounded-full bg-white/15 border border-white/20">กรอบไฟวิ่ง = ระยะที่เปิดประเมิน</span>
+      <span class="text-xs px-3 py-1 rounded-full bg-white/15 border border-white/20">เปิดให้ประเมินในขณะนี้</span>
     </div>
 
     <!-- Phase Cards (Running Light for Open, Locked for Closed) -->
@@ -2155,7 +2136,7 @@ function renderSchoolProfileForm(main) {
         </div>
         <div class="flex justify-end pt-4 border-t border-slate-100">
           <button type="submit" class="px-6 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-800 text-white font-semibold text-sm shadow transition">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกข้อมูลพื้นฐานลง Google Sheets
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกข้อมูลพื้นฐานโรงเรียน
           </button>
         </div>
       </form>
@@ -2208,11 +2189,11 @@ function renderSchoolPdfUpload(main) {
             <div class="text-lg">ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช 2551 (ฉบับปรับปรุง พ.ศ. ${esc(STATE.currentSchool.profile.curriculumYear || STATE.academicYear)})</div>
             <div class="text-base text-slate-600">สำนักงานเขตพื้นที่การศึกษาประถมศึกษานครศรีธรรมราช เขต 4</div>
             <div class="pt-4 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 font-sans">
-              <i class="fa-solid fa-circle-info mr-1"></i> นี่คือตัวอย่างหน้าจอเลื่อนอ่านไฟล์ PDF ในโหมด Preview — ลองกด <b>"เลือกไฟล์ PDF จากเครื่อง"</b> ด้านล่างเพื่ออัปโหลดไฟล์ PDF จริง แล้วเลื่อนอ่านหน้าเอกสารจริงได้ทันที! (เมื่อใช้งานบน Google Apps Script ระบบจะโหลดไฟล์ PDF จาก Google Drive มาแสดงแบบเลื่อนอ่านได้อัตโนมัติ)
+              <i class="fa-solid fa-circle-info mr-1"></i> กรุณาอัปโหลดไฟล์หลักสูตรสถานศึกษาฉบับสมบูรณ์ (.pdf) ด้านล่าง เพื่อเปิดอ่านและตรวจสอบเอกสารภายในหน้านี้
             </div>
           </div>
           <div class="max-w-3xl mx-auto bg-white shadow-md p-10 space-y-3 font-sarabun text-lg">
-            <div class="font-bold text-xl border-b pb-2">สารบัญ (ตัวอย่างเอกสารหลักสูตรแบบเลื่อนอ่าน)</div>
+            <div class="font-bold text-xl border-b pb-2">โครงสร้างสารบัญหลักสูตรสถานศึกษา</div>
             <ul class="space-y-1.5 text-base">
               <li>ส่วนนำ: ความนำหลักสูตร วิสัยทัศน์ พันธกิจ เป้าหมาย สมรรถนะสำคัญ และคุณลักษณะอันพึงประสงค์ ......... หน้า 1</li>
               <li>โครงสร้างหลักสูตรสถานศึกษา และโครงสร้างเวลาเรียน ........................................................................... หน้า 15</li>
@@ -2231,7 +2212,7 @@ function renderSchoolPdfUpload(main) {
     <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
       <div class="px-6 py-4 bg-gradient-to-r from-navy-800 to-navy-700 text-white flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold"><i class="fa-solid fa-book-open-reader text-amber-400 mr-2"></i>อ่านไฟล์หลักสูตรสถานศึกษา (PDF Reader แบบเลื่อนอ่านในหน้าเว็บ)</h2>
+          <h2 class="text-lg font-bold"><i class="fa-solid fa-book-open-reader text-amber-400 mr-2"></i>เอกสารหลักสูตรสถานศึกษา (PDF)</h2>
           <p class="text-xs text-slate-300 mt-0.5">เลื่อนอ่านเอกสารหลักสูตรสถานศึกษาฉบับสมบูรณ์ได้ทันทีเพื่อใช้ประกอบการประเมินตนเอง</p>
         </div>
         ${files.length ? `
@@ -2269,7 +2250,7 @@ function renderSchoolPdfUpload(main) {
       <div class="px-6 py-4 bg-gradient-to-r from-rose-700 to-rose-600 text-white flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="text-base font-bold"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>นำเข้า / อัปเดตไฟล์ PDF หลักสูตรสถานศึกษา (สูงสุด 300 MB)</h3>
-          <p class="text-xs text-rose-100 mt-0.5">รองรับ Google Drive API v3 Resumable Upload แบ่งส่งทีละ 8 MB พร้อมแถบสถานะแบบเรียลไทม์</p>
+          <p class="text-xs text-rose-100 mt-0.5">รองรับไฟล์หลักสูตรสถานศึกษาฉบับสมบูรณ์ (.pdf) ขนาดไม่เกิน 300 MB</p>
         </div>
         <span class="text-xs px-3 py-1 rounded-full bg-white/20 font-semibold">PDF เท่านั้น • สูงสุด 300 MB</span>
       </div>
@@ -2401,7 +2382,7 @@ async function startChunkedPdfUpload() {
   try {
     if (!IS_GAS && !HAS_REMOTE_API) {
       for (let pct = 15; pct <= 100; pct += 20) {
-        lbl.textContent = 'กำลังอัปโหลด (โหมดตัวอย่าง)...';
+        lbl.textContent = 'กำลังอัปโหลดไฟล์ PDF...';
         bar.style.width = Math.min(100, pct) + '%';
         pctEl.textContent = Math.min(100, pct) + '%';
         await new Promise(r => setTimeout(r, 120));
@@ -2420,7 +2401,7 @@ async function startChunkedPdfUpload() {
       return;
     }
 
-    lbl.textContent = 'กำลังสร้าง Resumable Upload Session บน Google Drive...';
+    lbl.textContent = 'กำลังเตรียมการอัปโหลดไฟล์...';
     const init = await callServer('initResumablePdfUpload', {
       schoolCode: p.schoolCode, schoolName: p.schoolName,
       fileName: selectedPdfFile.name, fileSize: selectedPdfFile.size,
@@ -2447,7 +2428,7 @@ async function startChunkedPdfUpload() {
     }
 
     bar.style.width = '100%'; pctEl.textContent = '100%';
-    lbl.textContent = 'กำลังบันทึกข้อมูลไฟล์ลง Google Sheets...';
+    lbl.textContent = 'กำลังบันทึกข้อมูลไฟล์...';
     const fin = await callServer('finalizePdfUpload', {
       schoolCode: p.schoolCode, schoolName: p.schoolName, fileId: uploadedFileMeta.id,
       fileName: selectedPdfFile.name, fileSize: selectedPdfFile.size,
@@ -2545,7 +2526,7 @@ function renderComponentsEvalForm(main) {
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
           <button type="button" onclick="resetCurrentSchoolPhase('components')" class="px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs sm:text-sm transition">
-            <i class="fa-solid fa-rotate-left mr-1.5"></i> รีเซ็ตคำตอบระยะนี้ (ก่อนแอดมินปิดระยะ)
+            <i class="fa-solid fa-rotate-left mr-1.5"></i> รีเซ็ตคำตอบระยะนี้
           </button>
           <button onclick="submitEvaluationPhase('components')" class="px-6 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-800 text-white font-semibold text-sm shadow transition">
             <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกผลการตรวจสอบองค์ประกอบ (${getPhaseItemCount('components')} ข้อ)
@@ -2672,10 +2653,10 @@ function renderPhaseEvalForm(main, phaseKey) {
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
           <button type="button" onclick="resetCurrentSchoolPhase('${phaseKey}')" class="px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs sm:text-sm transition">
-            <i class="fa-solid fa-rotate-left mr-1.5"></i> รีเซ็ตคำตอบระยะนี้ (ก่อนแอดมินปิดระยะ)
+            <i class="fa-solid fa-rotate-left mr-1.5"></i> รีเซ็ตคำตอบระยะนี้
           </button>
           <button onclick="submitEvaluationPhase('${phaseKey}')" class="px-6 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-800 text-white font-semibold text-sm shadow transition">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกแบบประเมินลง Google Sheets
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกผลการประเมิน
           </button>
         </div>
       </div>
@@ -2701,7 +2682,7 @@ async function uploadItemEvidence(phaseKey, itemNo, input) {
   const file = input.files[0];
   if (!file) return;
   if (file.size > 20 * 1024 * 1024) { toast('ไฟล์หลักฐานรายข้อควรมีขนาดไม่เกิน 20 MB', 'warn'); return; }
-  showLoader('กำลังอัปโหลดไฟล์หลักฐานขึ้น Google Drive...');
+  showLoader('กำลังอัปโหลดไฟล์หลักฐาน...');
   try {
     const b64 = await fileToBase64(file);
     const p = STATE.currentSchool.profile;
@@ -2743,7 +2724,7 @@ async function submitEvaluationPhase(phaseKey) {
   const comment = document.getElementById('evalCommentBox')?.value || '';
   const totalItems = getPhaseItemCount(phaseKey);
   const compMeans = getPhaseGroupStats(phaseKey, currentDraftAnswers).map(g => g.mean);
-  showLoader('กำลังคำนวณสถิติและบันทึกลง Google Sheets...');
+  showLoader('กำลังคำนวณสถิติและบันทึกผลการประเมิน...');
   try {
     const res = await callServer('saveEvaluationPhase', {
       schoolCode: p.schoolCode, schoolName: p.schoolName, phaseKey,
@@ -2825,7 +2806,7 @@ function buildOfficialSarabunReportHtml() {
     <div class="a4-page-wrapper">
       <div class="a4-page-label no-print">
         <span class="font-semibold"><i class="fa-regular fa-file-lines mr-1.5 text-navy-700"></i>หน้าที่ ${pageNum} / ${totalPages} — ${pageDesc}</span>
-        <span class="text-[11px] text-slate-500">ขนาดกระดาษ A4 (TH SarabunPSK 16pt)</span>
+        <span class="text-[11px] text-slate-500">ขนาดกระดาษ A4</span>
       </div>
       <div class="a4-page">
         ${bodyHtml}
@@ -3142,7 +3123,7 @@ function renderSummaryReport(main) {
     <div class="no-print bg-white rounded-2xl shadow-xs border border-slate-200/80 p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <button onclick="switchSummaryTab('report')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${STATE.summaryTab==='report'?'bg-navy-700 text-white shadow':'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-          <i class="fa-solid fa-file-lines mr-1.5"></i> ตัวอย่างรายงานจริง (Thai Sarabun A4)
+          <i class="fa-solid fa-file-lines mr-1.5"></i> ตัวอย่างรายงานฉบับพิมพ์ (A4)
         </button>
         <button onclick="switchSummaryTab('edit')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${STATE.summaryTab==='edit'?'bg-navy-700 text-white shadow':'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
           <i class="fa-solid fa-pen-to-square mr-1.5"></i> กรอกตอนที่ 3 &amp; ประเด็นสำคัญที่พบ
@@ -3150,7 +3131,7 @@ function renderSummaryReport(main) {
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm">
-          <i class="fa-solid fa-print mr-1.5"></i> พิมพ์ / บันทึก PDF (TH Sarabun)
+          <i class="fa-solid fa-print mr-1.5"></i> พิมพ์ / บันทึก PDF
         </button>
         <button onclick="exportOfficialWordDoc()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold shadow-sm">
           <i class="fa-solid fa-file-word mr-1.5"></i> ดาวน์โหลด Word (.doc)
@@ -3205,7 +3186,7 @@ function renderSummaryReport(main) {
 
         <div class="flex justify-end">
           <button type="submit" class="px-6 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-800 text-white font-semibold text-sm shadow">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกและอัปเดตรายงาน Thai Sarabun
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกและอัปเดตรายงานสรุปผล
           </button>
         </div>
       </form>
@@ -3273,7 +3254,7 @@ function exportOfficialWordDoc() {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  toast('ดาวน์โหลดไฟล์ Word (TH SarabunPSK 16pt) เรียบร้อยแล้ว');
+  toast('ดาวน์โหลดไฟล์ Word (.doc) เรียบร้อยแล้ว');
 }
 
 // ============================================================================
@@ -3285,7 +3266,7 @@ function renderAdminPhaseControlHtml() {
       <div class="px-6 py-4 bg-gradient-to-r from-navy-800 to-indigo-900 text-white flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="font-bold text-base"><i class="fa-solid fa-toggle-on text-amber-400 mr-2"></i>กำหนดระยะการประเมินที่เปิดให้โรงเรียนประเมิน</h3>
-          <p class="text-xs text-slate-300 mt-0.5">ระยะที่เปิดใช้งานจะมี <b>กรอบไฟวิ่ง</b> ชัดเจนในมุมมองโรงเรียน ส่วนระยะที่ปิดจะถูกล็อกไม่สามารถกดเข้าประเมินได้</p>
+          <p class="text-xs text-slate-300 mt-0.5">กำหนดเปิดหรือปิดระยะการประเมินหลักสูตรสำหรับสถานศึกษาในสังกัด</p>
         </div>
         <div class="flex flex-wrap gap-1.5">
           <button onclick="applyPhasePreset(['components','phase1'])" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-medium">เฉพาะองค์ประกอบ+ระยะ 1</button>
@@ -3312,7 +3293,7 @@ function renderAdminPhaseControlHtml() {
               </div>
               <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
                 ${open
-                  ? '<span class="text-emerald-700"><i class="fa-solid fa-bolt mr-1 text-amber-500"></i>เปิดประเมิน (แสดงไฟวิ่ง)</span>'
+                  ? '<span class="text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>เปิดให้ประเมิน</span>'
                   : '<span class="text-slate-500"><i class="fa-solid fa-lock mr-1"></i>ปิดประเมิน (ล็อก)</span>'}
               </div>
             </div>`;
@@ -3743,7 +3724,7 @@ function renderAdminQuestionsManager(main) {
       <div class="px-6 py-4 bg-gradient-to-r from-navy-800 to-navy-700 text-white flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold"><i class="fa-solid fa-pen-to-square text-sky-300 mr-2"></i>จัดการข้อคำถามแบบประเมินหลักสูตร (รวม ${totalAll} ข้อ)</h2>
-          <p class="text-xs text-slate-300 mt-0.5">เพิ่ม ลบ หรือแก้ไขข้อความข้อคำถามได้ทุกระยะ และบันทึกลงชีต QuestionBank ใน Google Sheets</p>
+          <p class="text-xs text-slate-300 mt-0.5">เพิ่ม ลบ หรือแก้ไขข้อความข้อคำถามการประเมินได้ทุกระยะ</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="resetQuestionBankToDefault()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">
@@ -3773,7 +3754,7 @@ function renderAdminQuestionsManager(main) {
         <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
           <span class="text-xs text-slate-500"><i class="fa-solid fa-circle-info mr-1 text-navy-600"></i>เมื่อกดบันทึก ข้อคำถามและจำนวนข้อในมุมมองโรงเรียนและรายงานสรุปผลจะอัปเดตทันที</span>
           <button type="button" onclick="saveAdminQuestionBank()" class="px-5 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-800 text-white text-sm font-semibold shadow">
-            <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกข้อคำถามลง Google Sheets
+            <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกข้อคำถามทั้งหมด
           </button>
         </div>
       </div>
@@ -3809,7 +3790,7 @@ function deleteQuestionItem(phaseKey, gi, sgi, ii) {
 async function saveAdminQuestionBank() {
   const rows = flattenSchemaToRows(STATE.questionEditorDraft);
   if (!rows.length) { toast('ต้องมีข้อคำถามอย่างน้อย 1 ข้อ', 'warn'); return; }
-  showLoader('กำลังบันทึกข้อคำถามลง Google Sheets...');
+  showLoader('กำลังบันทึกข้อคำถาม...');
   try {
     const res = await callServer('saveQuestionBankRows', rows);
     if (res.success) {
@@ -3866,7 +3847,7 @@ function renderAdminExcelImport(main) {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div id="excelPreviewSummary" class="text-sm font-semibold text-slate-700"></div>
             <button onclick="confirmExcelImport()" class="px-5 py-2 rounded-xl bg-navy-700 hover:bg-navy-800 text-white text-sm font-semibold shadow">
-              <i class="fa-solid fa-database mr-1.5"></i> ยืนยันนำเข้าลง Google Sheets
+              <i class="fa-solid fa-database mr-1.5"></i> ยืนยันนำเข้าข้อมูลโรงเรียน
             </button>
           </div>
           <div class="overflow-x-auto max-h-80 border border-slate-200 rounded-xl">
@@ -3927,7 +3908,7 @@ function handleExcelFileSelect(input) {
 
 async function confirmExcelImport() {
   if (!STATE.pendingExcelRows.length) return;
-  showLoader('กำลังนำเข้าข้อมูลโรงเรียนลง Google Sheets...');
+  showLoader('กำลังนำเข้าข้อมูลโรงเรียน...');
   try {
     const res = await callServer('importSchoolsBatch', STATE.pendingExcelRows);
     if (res.success) {
@@ -3979,7 +3960,7 @@ function renderAdminSettings(main) {
       <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
         <div class="px-6 py-4 bg-navy-800 text-white">
           <h2 class="font-bold"><i class="fa-solid fa-sliders text-amber-400 mr-2"></i>ตั้งค่าระบบและรหัสผ่านแอดมิน</h2>
-          <p class="text-xs text-slate-300 mt-0.5">บันทึกค่าลงชีต Settings ใน Google Sheets อัตโนมัติ</p>
+          <p class="text-xs text-slate-300 mt-0.5">กำหนดชื่อระบบ ปีการศึกษา และรหัสผ่านผู้ดูแลระบบ</p>
         </div>
         <form onsubmit="handleSaveSettings(event)" class="p-6 space-y-4">
           <div><label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อระบบที่แสดงบนส่วนหัว</label><input name="systemTitle" value="${esc(STATE.systemTitle)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
@@ -3996,7 +3977,7 @@ async function handleBannerUpload(input) {
   const file = input.files[0];
   if (!file) return;
   if (file.size > 5 * 1024 * 1024) { toast('รูปแบนเนอร์ไม่ควรเกิน 5 MB', 'warn'); return; }
-  showLoader('กำลังอัปโหลดรูปแบนเนอร์ขึ้น Google Drive...');
+  showLoader('กำลังอัปโหลดรูปแบนเนอร์...');
   try {
     const b64 = await fileToBase64(file);
     const res = await callServer('uploadBannerImage', b64, file.name, file.type);

@@ -901,7 +901,6 @@ async function callServer(fnName, ...args) {
     const sep = RESOLVED_GAS_API_URL.includes('?') ? '&' : '?';
     const resp = await fetch(`${RESOLVED_GAS_API_URL}${sep}t=${Date.now()}`, {
       method: 'POST',
-      cache: 'no-store',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: fnName, args })
@@ -1481,8 +1480,9 @@ async function refreshPublicLandingData() {
       renderPublicLandingDashboard(init.publicSummary || getEmptyPublicSummary());
     }
   } catch (e) {
+    console.error('GAS API fetch error:', e);
     renderPublicLandingDashboard(getEmptyPublicSummary());
-    toast('ไม่สามารถดึงข้อมูลล่าสุดจาก Google Sheets ได้ กรุณาตรวจสอบลิงก์ GAS_API_URL', 'warn');
+    toast('เชื่อมต่อ Google Sheets ไม่สำเร็จ: ' + (e && e.message ? e.message : 'กรุณาตรวจสอบลิงก์ GAS_API_URL'), 'warn');
   }
 }
 

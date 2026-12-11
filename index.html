@@ -286,10 +286,13 @@
               </h2>
               <p class="text-xs text-slate-500 mt-0.5">ข้อมูลสรุปความก้าวหน้าและคุณภาพหลักสูตรสถานศึกษาในสังกัดแบบเรียลไทม์</p>
             </div>
-            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-navy-50 text-navy-700 border border-navy-100">
+            <span id="publicSyncBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-navy-50 text-navy-700 border border-navy-100">
               <i class="fa-solid fa-signal mr-1 text-emerald-600"></i>ข้อมูลสาธารณะเขตพื้นที่
             </span>
           </div>
+
+          <!-- Curriculum Filter Bar (4 หลักสูตร) -->
+          <div id="publicCurriculumTabs" class="flex flex-wrap gap-1.5"></div>
 
           <!-- Active Phases Strip -->
           <div>
@@ -586,6 +589,28 @@
           <input name="evalAcademicYear" id="asf_evalAcademicYear" value="2569" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none" />
         </div>
       </div>
+      <div class="pt-3 border-t border-slate-100">
+        <label class="block text-xs font-bold text-navy-900 mb-2"><i class="fa-solid fa-book-open mr-1.5 text-navy-600"></i>หลักสูตรที่สถานศึกษาใช้ (เลือกได้มากกว่า 1 หลักสูตร) *</label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+            <input type="checkbox" class="asf-curr-check w-4 h-4 accent-navy-700" value="ece2560" />
+            <span>หลักสูตรการศึกษาปฐมวัย พ.ศ. 2560</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+            <input type="checkbox" class="asf-curr-check w-4 h-4 accent-navy-700" value="ece2568" />
+            <span>หลักสูตรการศึกษาปฐมวัย พ.ศ. 2568</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+            <input type="checkbox" class="asf-curr-check w-4 h-4 accent-navy-700" value="basic2551" checked />
+            <span>หลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พ.ศ. 2551</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+            <input type="checkbox" class="asf-curr-check w-4 h-4 accent-navy-700" value="primary2568" />
+            <span>หลักสูตรการศึกษาประถมศึกษา พ.ศ. 2568</span>
+          </label>
+        </div>
+      </div>
+
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
         <button type="button" onclick="closeAdminSchoolFormModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">ยกเลิก</button>
         <button type="submit" class="px-5 py-2 rounded-xl bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold shadow">
@@ -609,6 +634,16 @@
     <div class="p-5 space-y-4">
       <input type="hidden" id="arm_schoolCode" value="" />
       <input type="hidden" id="arm_schoolName" value="" />
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">เลือกหลักสูตรที่ต้องการรีเซ็ตข้อมูล:</label>
+        <select id="arm_curriculumType" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+          <option value="all">ทุกหลักสูตรของโรงเรียนนี้</option>
+          <option value="ece2560">หลักสูตรการศึกษาปฐมวัย พ.ศ. 2560</option>
+          <option value="ece2568">หลักสูตรการศึกษาปฐมวัย พ.ศ. 2568</option>
+          <option value="basic2551">หลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พ.ศ. 2551</option>
+          <option value="primary2568">หลักสูตรการศึกษาประถมศึกษา พ.ศ. 2568</option>
+        </select>
+      </div>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-xs font-semibold text-slate-700">เลือกรายการที่ต้องการรีเซ็ต / เคลียร์ข้อมูล:</span>
         <div class="flex gap-1.5">
@@ -673,8 +708,109 @@
 </div>
 
 <script>
+const CURRICULA_META = [
+  { key: 'ece2560',     short: 'ปฐมวัย 2560',     name: 'หลักสูตรการศึกษาปฐมวัย พุทธศักราช 2560', badge: 'bg-pink-50 text-pink-700 border-pink-200' },
+  { key: 'ece2568',     short: 'ปฐมวัย 2568',     name: 'หลักสูตรการศึกษาปฐมวัย พุทธศักราช 2568', badge: 'bg-violet-50 text-violet-700 border-violet-200' },
+  { key: 'basic2551',   short: 'แกนกลาง 2551',    name: 'หลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช 2551', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { key: 'primary2568', short: 'ประถมศึกษา 2568', name: 'หลักสูตรการศึกษาประถมศึกษา พุทธศักราช 2568', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+];
+
+function getCurriculumMeta(key) {
+  return CURRICULA_META.find(c => c.key === key) || CURRICULA_META[2];
+}
+
+function normalizeCurriculumKey(raw) {
+  const s = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!s) return 'basic2551';
+  if (s === 'ece2560' || (s.includes('ปฐมวัย') && (s.includes('2560') || s.includes('60')))) return 'ece2560';
+  if (s === 'ece2568' || (s.includes('ปฐมวัย') && (s.includes('2568') || s.includes('68')))) return 'ece2568';
+  if (s === 'primary2568' || (s.includes('ประถม') && (s.includes('2568') || s.includes('68')))) return 'primary2568';
+  if (s === 'basic2551' || s.includes('2551') || s.includes('แกนกลาง')) return 'basic2551';
+  return CURRICULA_META.some(c => c.key === s) ? s : 'basic2551';
+}
+
+function parseCurriculaList(raw) {
+  if (Array.isArray(raw)) {
+    const out = [...new Set(raw.map(normalizeCurriculumKey))];
+    return out.length ? out : ['basic2551'];
+  }
+  const str = String(raw || '').trim();
+  if (!str) return ['basic2551'];
+  const out = [...new Set(str.split(/[,;|/]+/).map(x => x.trim()).filter(Boolean).map(normalizeCurriculumKey))];
+  return out.length ? out : ['basic2551'];
+}
+
 const DEFAULT_EVAL_SCHEMA = {"components": {"title": "แบบตรวจสอบและประเมินคุณภาพองค์ประกอบหลักสูตรสถานศึกษา", "subtitle": "ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช 2551 (13 รายการ)", "instructions": "1. ตรวจสอบความครบถ้วนขององค์ประกอบโดยเลือก มี หรือ ไม่มี ตามสภาพเอกสารหลักสูตรสถานศึกษาที่ปรากฏจริง  2. ประเมินระดับคุณภาพ (5–1) เฉพาะรายการที่ระบุว่า มี", "scale": {"5": "องค์ประกอบครบถ้วน ถูกต้องชัดเจน และสอดคล้องกับหลักสูตรแกนกลางฯ พร้อมหลักฐานยืนยัน", "4": "องค์ประกอบและสาระสำคัญครบถ้วนเป็นส่วนใหญ่ มีจุดที่ควรปรับปรุงเล็กน้อย และมีหลักฐานรองรับ", "3": "มีองค์ประกอบและสาระสำคัญบางส่วน แต่ยังขาดความครบถ้วนหรือความเชื่อมโยงที่ควรปรับปรุง", "2": "มีองค์ประกอบบางส่วน แต่สาระสำคัญไม่ครบถ้วนหรือไม่สอดคล้องกับหลักสูตรแกนกลางฯ เป็นส่วนใหญ่", "1": "มีองค์ประกอบแต่ไม่เป็นไปตามเกณฑ์หรือไม่มีความสอดคล้องกับหลักสูตรแกนกลางฯ"}, "groups": [{"name": "องค์ประกอบที่ 1 ส่วนนำ", "items": [{"no": 1, "text": "ปกหลักสูตรสถานศึกษา"}, {"no": 2, "text": "คำสั่งหรือประกาศแต่งตั้งคณะกรรมการบริหารหลักสูตร และประกาศใช้หลักสูตรสถานศึกษา"}, {"no": 3, "text": "สารบัญ"}, {"no": 4, "text": "ความนำหลักสูตร (บริบทและข้อมูลพื้นฐานของสถานศึกษา)"}, {"no": 5, "text": "วิสัยทัศน์ พันธกิจ และเป้าหมาย/จุดหมายของหลักสูตร"}, {"no": 6, "text": "สมรรถนะสำคัญของผู้เรียน"}, {"no": 7, "text": "คุณลักษณะอันพึงประสงค์"}]}, {"name": "องค์ประกอบที่ 2 โครงสร้างหลักสูตรสถานศึกษา", "items": [{"no": 8, "text": "โครงสร้างเวลาเรียน"}, {"no": 9, "text": "โครงสร้างหลักสูตรชั้นปี"}]}, {"name": "องค์ประกอบที่ 3 คำอธิบายรายวิชา", "items": [{"no": 10, "text": "คำอธิบายรายวิชา"}]}, {"name": "องค์ประกอบที่ 4 กิจกรรมพัฒนาผู้เรียน", "items": [{"no": 11, "text": "โครงสร้างและรายละเอียดกิจกรรมพัฒนาผู้เรียน"}]}, {"name": "องค์ประกอบที่ 5 เกณฑ์การจบการศึกษา", "items": [{"no": 12, "text": "เกณฑ์การจบการศึกษา"}, {"no": 13, "text": "แนวทางการวัดและประเมินผลที่สัมพันธ์กับเกณฑ์การจบ"}]}]}, "phase1": {"title": "แบบประเมินหลักสูตรสถานศึกษา ระยะที่ 1 ก่อนใช้หลักสูตร (Context & Input)", "subtitle": "ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช 2551 (24 รายการ)", "instructions": "โปรดเลือกระดับคุณภาพตามสภาพเอกสาร แผนงาน และความพร้อมของสถานศึกษาก่อนนำหลักสูตรไปใช้ พร้อมระบุหรือแนบหลักฐาน/ข้อสังเกต", "scale": {"5": "มีการกำหนดและเตรียมการครบถ้วนสมบูรณ์ สอดคล้อง และมีหลักฐานยืนยันครบถ้วน", "4": "มีการกำหนดหรือเตรียมการเป็นส่วนใหญ่ มีหลักฐานยืนยัน และมีส่วนที่กำลังพัฒนา", "3": "มีการกำหนดหรือเตรียมการบางส่วน และส่วนใหญ่กำลังพัฒนา", "2": "มีการกำหนดหรือเตรียมการน้อยมาก ส่วนใหญ่ไม่มีการกำหนดหรือเตรียมการ", "1": "ไม่ปรากฏการกำหนดหรือเตรียมการใด ๆ"}, "groups": [{"name": "องค์ประกอบที่ 1 ความมุ่งหมายและความสอดคล้องของหลักสูตร (Context)", "subgroups": [{"name": "1.1 วิสัยทัศน์ พันธกิจ และจุดหมาย", "items": [{"no": 1, "text": "หลักสูตรสถานศึกษากำหนดวิสัยทัศน์ พันธกิจ และจุดหมายที่ชัดเจน สะท้อนคุณภาพผู้เรียนที่สถานศึกษามุ่งพัฒนา"}, {"no": 2, "text": "วิสัยทัศน์ พันธกิจ และจุดหมายของหลักสูตรสถานศึกษามีความสอดคล้องและเชื่อมโยงกันอย่างเป็นระบบ"}]}, {"name": "1.2 ความสอดคล้องกับหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พ.ศ. 2551", "items": [{"no": 3, "text": "เป้าหมายการพัฒนาผู้เรียนสอดคล้องกับจุดหมาย สมรรถนะสำคัญ และคุณลักษณะอันพึงประสงค์ ตามหลักสูตรแกนกลางฯ พ.ศ. 2551"}, {"no": 4, "text": "สาระการเรียนรู้ มาตรฐานการเรียนรู้ และตัวชี้วัดสอดคล้องและครอบคลุมตามหลักสูตรกลุ่มสาระการเรียนรู้และหลักสูตรแกนกลางฯ พ.ศ. 2551"}, {"no": 5, "text": "โครงสร้างหลักสูตรและกิจกรรมพัฒนาผู้เรียนสอดคล้องกับหลักสูตรแกนกลางฯ พ.ศ. 2551"}]}, {"name": "1.3 ความเหมาะสมกับบริบทและความต้องการจำเป็น", "items": [{"no": 6, "text": "กำหนดทิศทางและจุดเน้นของหลักสูตรสถานศึกษาโดยใช้ข้อมูลสภาพปัญหาและความต้องการจำเป็นของผู้เรียน"}, {"no": 7, "text": "กำหนดจุดเน้นของหลักสูตรสถานศึกษาให้สอดคล้องกับความแตกต่างของผู้เรียนในแต่ละระดับชั้น"}, {"no": 8, "text": "จุดเน้นของหลักสูตรสถานศึกษามีความเหมาะสมกับบริบททางสังคม วัฒนธรรม ภูมิปัญญาท้องถิ่น และสภาพแวดล้อมของชุมชน"}, {"no": 9, "text": "กำหนดเป้าหมายและจุดเน้นของหลักสูตรสถานศึกษาโดยรับฟังความคิดเห็นหรือความต้องการของผู้มีส่วนเกี่ยวข้องอย่างเหมาะสม"}]}]}, {"name": "องค์ประกอบที่ 2 คุณภาพการออกแบบและโครงสร้างหลักสูตร (Input)", "subgroups": [{"name": "2.1 โครงสร้างหลักสูตรและเวลาเรียน", "items": [{"no": 10, "text": "หลักสูตรสถานศึกษากำหนดโครงสร้างรายวิชา และกิจกรรมพัฒนาผู้เรียนได้ครบถ้วนและเหมาะสมกับระดับการศึกษา"}, {"no": 11, "text": "การจัดสรรเวลาเรียนของรายวิชาและกิจกรรมพัฒนาผู้เรียนสอดคล้องกับข้อกำหนดและเหมาะสมกับเป้าหมายการเรียนรู้"}, {"no": 12, "text": "โครงสร้างหลักสูตรมีความเหมาะสมและเป็นไปได้ในการจัดการเรียนรู้ตามบริบทและศักยภาพของสถานศึกษา"}]}, {"name": "2.2 ความครอบคลุมและความก้าวหน้าของการเรียนรู้", "items": [{"no": 13, "text": "กำหนดรายวิชาและสาระการเรียนรู้ครอบคลุมมาตรฐานการเรียนรู้และตัวชี้วัดที่หลักสูตรกำหนด"}, {"no": 14, "text": "จัดลำดับสาระการเรียนรู้และทักษะมีความต่อเนื่อง และเหมาะสมกับพัฒนาการของผู้เรียนในแต่ละระดับชั้น"}]}, {"name": "2.3 ความสอดคล้องของผลลัพธ์ การสอน และการประเมิน", "items": [{"no": 15, "text": "ออกแบบหน่วยการเรียนรู้กำหนดผลลัพธ์หรือจุดประสงค์การเรียนรู้ที่สอดคล้องกับมาตรฐานและตัวชี้วัดของหลักสูตร"}, {"no": 16, "text": "แผนการจัดกิจกรรมการเรียนรู้สอดคล้องกับผลลัพธ์หรือจุดประสงค์การเรียนรู้และบริบทของผู้เรียน"}, {"no": 17, "text": "การออกแบบวิธีการและเครื่องมือวัดและประเมินผลสอดคล้องกับผลลัพธ์การเรียนรู้และสามารถตรวจสอบความรู้ ทักษะ หรือสมรรถนะได้"}]}]}, {"name": "องค์ประกอบที่ 3 ความพร้อมของทรัพยากรและระบบสนับสนุนก่อนใช้หลักสูตร (Input)", "subgroups": [{"name": "3.1 ความพร้อมด้านบุคลากร", "items": [{"no": 18, "text": "สถานศึกษามีการกำหนดผู้รับผิดชอบและบทบาทหน้าที่ในการบริหารและนำหลักสูตรไปใช้อย่างชัดเจน"}, {"no": 19, "text": "ครูผู้สอนมีความรู้ความเข้าใจเกี่ยวกับเป้าหมาย โครงสร้าง และแนวทางการนำหลักสูตรสถานศึกษาไปใช้"}, {"no": 20, "text": "สถานศึกษามีการวางแผนพัฒนาครูให้สามารถจัดการเรียนรู้และประเมินผลตามหลักสูตรที่กำหนด"}]}, {"name": "3.2 ความพร้อมด้านทรัพยากรและระบบสนับสนุน", "items": [{"no": 21, "text": "สถานศึกษามีการวางแผนจัดเตรียมสื่อ วัสดุ อุปกรณ์ และแหล่งเรียนรู้ที่จำเป็นต่อการจัดการเรียนรู้ตามหลักสูตร"}, {"no": 22, "text": "สถานศึกษามีการวางแผนจัดสรรบุคลากรเหมาะสมกับการนำหลักสูตรไปใช้"}, {"no": 23, "text": "สถานศึกษามีแผนจัดสรรเวลาเรียนและทรัพยากรสนับสนุนให้สอดคล้องกับสภาพการดำเนินงานจริง"}, {"no": 24, "text": "สถานศึกษามีระบบหรือแนวทางสนับสนุนการนำหลักสูตรไปใช้ เช่น การนิเทศภายใน การดูแลช่วยเหลือผู้เรียน และการติดตามประเมินผล"}]}]}]}, "phase2": {"title": "แบบประเมินหลักสูตรสถานศึกษา ระยะที่ 2 ระหว่างใช้หลักสูตร (Process & Interim Product)", "subtitle": "ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช 2551 (25 รายการ)", "instructions": "โปรดเลือกระดับคุณภาพพิจารณาตามสภาพที่ปรากฏจริงระหว่างการนำหลักสูตรไปใช้ พร้อมระบุหรือแนบหลักฐาน/ข้อสังเกต", "scale": {"5": "ดำเนินงานได้อย่างมีคุณภาพ มีหลักฐานชัดเจนและใช้ข้อมูลปรับปรุงอย่างต่อเนื่อง", "4": "ดำเนินงานได้ดี มีหลักฐานยืนยันและใช้ข้อมูลปรับปรุงอย่างต่อเนื่อง", "3": "มีการดำเนินงาน มีหลักฐานยืนยัน แต่ขาดความต่อเนื่อง", "2": "มีการดำเนินงานเพียงบางส่วน ส่งผลต่อคุณภาพการใช้หลักสูตร", "1": "ไม่มีการดำเนินงานใด ๆ"}, "groups": [{"name": "องค์ประกอบที่ 1 การบริหารจัดการและสนับสนุนการใช้หลักสูตร (Process)", "subgroups": [{"name": "ประเด็นที่ 1.1 การบริหารจัดการหลักสูตร", "items": [{"no": 1, "text": "สถานศึกษาดำเนินการบริหารจัดการหลักสูตรตามแผนที่กำหนด โดยมีการประสานงานและกำกับติดตามการดำเนินงานอย่างเป็นระบบ"}, {"no": 2, "text": "ผู้บริหารและผู้รับผิดชอบหลักสูตรส่งเสริมการมีส่วนร่วมของครูในการแลกเปลี่ยนความคิดเห็นและแก้ไขปัญหาที่เกิดขึ้นจากการใช้หลักสูตร"}, {"no": 3, "text": "สถานศึกษามีการติดตามปัญหาและอุปสรรคในการใช้หลักสูตร และดำเนินการแก้ไขปัญหาได้อย่างเหมาะสมและทันต่อสถานการณ์"}]}, {"name": "ประเด็นที่ 1.2 การนิเทศและพัฒนาครู", "items": [{"no": 4, "text": "สถานศึกษาดำเนินการนิเทศภายในเพื่อสนับสนุนการจัดการเรียนรู้ตามหลักสูตรอย่างต่อเนื่องและเหมาะสมกับความต้องการของครู"}, {"no": 5, "text": "ครูได้รับโอกาสในการแลกเปลี่ยนเรียนรู้และพัฒนาความรู้ความสามารถเกี่ยวกับการจัดการเรียนรู้และการประเมินผลตามหลักสูตร"}, {"no": 6, "text": "สถานศึกษานำข้อค้นพบและข้อเสนอแนะจากการนิเทศไปใช้ปรับปรุงการจัดการเรียนรู้หรือพัฒนาครูอย่างเป็นรูปธรรม"}]}, {"name": "ประเด็นที่ 1.3 การจัดสรรและปรับปรุงระบบสนับสนุน", "items": [{"no": 7, "text": "สถานศึกษาจัดสรรและใช้สื่อ วัสดุ อุปกรณ์ และแหล่งเรียนรู้ได้เหมาะสมกับความต้องการในการจัดการเรียนรู้ตามหลักสูตร"}, {"no": 8, "text": "สถานศึกษาบริหารจัดการเวลาเรียน บุคลากร และทรัพยากรระหว่างการใช้หลักสูตรได้อย่างเหมาะสมกับสภาพการดำเนินงานจริง"}, {"no": 9, "text": "สถานศึกษามีการปรับปรุงหรือแก้ไขข้อจำกัดด้านทรัพยากรและระบบสนับสนุนที่ส่งผลต่อการจัดการเรียนรู้ของครูและผู้เรียน"}]}]}, {"name": "องค์ประกอบที่ 2 คุณภาพการจัดการเรียนรู้และการประเมินผล (Process)", "subgroups": [{"name": "ประเด็นที่ 2.1 ความสอดคล้องของการจัดการเรียนรู้กับหลักสูตร", "items": [{"no": 10, "text": "ครูจัดการเรียนรู้โดยมุ่งพัฒนาผู้เรียนให้บรรลุมาตรฐาน ตัวชี้วัด และผลลัพธ์การเรียนรู้ตามหลักสูตรสถานศึกษา"}, {"no": 11, "text": "กิจกรรมการเรียนรู้ที่ครูจัดขึ้นมีความสอดคล้องกับผลลัพธ์การเรียนรู้และสาระสำคัญของหน่วยการเรียนรู้"}, {"no": 12, "text": "ครูปรับวิธีการจัดการเรียนรู้ให้เหมาะสมกับสถานการณ์และความต้องการของผู้เรียน โดยยังคงมุ่งพัฒนาผลลัพธ์ตามหลักสูตร"}]}, {"name": "ประเด็นที่ 2.2 คุณภาพประสบการณ์และกระบวนการเรียนรู้", "items": [{"no": 13, "text": "ผู้เรียนได้รับประสบการณ์การเรียนรู้ที่หลากหลาย และสอดคล้องกับเป้าหมายของหลักสูตรสถานศึกษา"}, {"no": 14, "text": "ครูจัดกิจกรรมการเรียนรู้ที่ส่งเสริมให้ผู้เรียนมีส่วนร่วมในการคิด ลงมือปฏิบัติ และสร้างความรู้ด้วยตนเอง"}, {"no": 15, "text": "ครูจัดบรรยากาศและปฏิสัมพันธ์ในการเรียนรู้ที่ส่งเสริมการมีส่วนร่วม การแสดงความคิดเห็น และการแลกเปลี่ยนเรียนรู้ของผู้เรียน"}, {"no": 16, "text": "ครูจัดการเรียนรู้โดยคำนึงถึงความแตกต่างระหว่างบุคคล และมีแนวทางสนับสนุนให้ผู้เรียนเข้าถึงการเรียนรู้อย่างเหมาะสม"}]}, {"name": "ประเด็นที่ 2.3 การวัดและประเมินผลเพื่อพัฒนาการเรียนรู้", "items": [{"no": 17, "text": "ครูใช้วิธีการและเครื่องมือวัดและประเมินผลที่สอดคล้องกับจุดประสงค์หรือผลลัพธ์การเรียนรู้ที่กำหนด"}, {"no": 18, "text": "ครูประเมินความก้าวหน้าของผู้เรียนระหว่างการเรียนรู้ด้วยวิธีที่เหมาะสมกับความรู้ ทักษะ และสมรรถนะที่ประเมิน"}, {"no": 19, "text": "ครูให้ข้อมูลย้อนกลับแก่ผู้เรียนและนำผลการประเมินไปใช้ปรับกิจกรรมการเรียนรู้หรือช่วยเหลือผู้เรียนอย่างเหมาะสม"}]}]}, {"name": "องค์ประกอบที่ 3 การติดตามความก้าวหน้าและการปรับปรุงระหว่างใช้หลักสูตร (Interim Product)", "subgroups": [{"name": "ประเด็นที่ 3.1 ความก้าวหน้าในการเรียนรู้ของผู้เรียน", "items": [{"no": 20, "text": "ผู้เรียนมีความก้าวหน้าในการเรียนรู้ด้านความรู้และทักษะตามผลลัพธ์ที่กำหนดไว้ในหลักสูตร เมื่อพิจารณาจากข้อมูลการประเมินระหว่างเรียน"}, {"no": 21, "text": "ผู้เรียนแสดงพัฒนาการด้านสมรรถนะหรือทักษะสำคัญที่สอดคล้องกับเป้าหมายของหลักสูตร ตามหลักฐานที่ตรวจสอบได้"}, {"no": 22, "text": "ผู้เรียนกลุ่มต่าง ๆ รวมถึงผู้เรียนที่มีความต้องการพิเศษได้รับการสนับสนุนเพิ่มเติม มีความก้าวหน้าตามศักยภาพและเป้าหมายที่เหมาะสม"}]}, {"name": "ประเด็นที่ 3.2 การใช้ข้อมูลปรับปรุงการดำเนินงาน", "items": [{"no": 23, "text": "สถานศึกษามีการรวบรวมและวิเคราะห์ข้อมูลจากการใช้หลักสูตรและความก้าวหน้าของผู้เรียน เพื่อนำมาใช้พิจารณาปัญหาและแนวทางพัฒนา"}, {"no": 24, "text": "ครูและผู้รับผิดชอบหลักสูตรนำข้อมูลจากการติดตามและประเมินผลไปปรับปรุงกิจกรรมการเรียนรู้หรือแนวทางดำเนินงานตามหลักสูตร"}, {"no": 25, "text": "สถานศึกษามีการติดตามผลของการปรับปรุงการใช้หลักสูตร และนำข้อค้นพบไปใช้พัฒนาการดำเนินงานอย่างต่อเนื่อง"}]}]}]}, "phase3": {"title": "แบบประเมินหลักสูตรสถานศึกษา ระยะที่ 3 หลังใช้หลักสูตร (Product)", "subtitle": "ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช 2551 (17 รายการ)", "instructions": "โปรดเลือกระดับคุณภาพพิจารณาตามผลลัพธ์ที่ปรากฏหลังการใช้หลักสูตร พร้อมระบุหรือแนบหลักฐาน/ข้อสังเกต", "scale": {"5": "ผลลัพธ์ที่บรรลุเป้าหมายอย่างชัดเจน ครอบคลุมและมีหลักฐานน่าเชื่อถือ", "4": "มีผลการดำเนินงานหรือผลลัพธ์ที่บรรลุเป้าหมายเป็นส่วนใหญ่และมีหลักฐานรองรับ", "3": "มีผลการดำเนินงานหรือผลลัพธ์ที่บรรลุเป้าหมายบางส่วน แต่มีข้อจำกัดที่ควรพัฒนา", "2": "มีผลการดำเนินงานหรือผลลัพธ์ที่บรรลุเป้าหมายในระดับน้อย", "1": "มีผลการดำเนินงานหรือผลลัพธ์ไม่บรรลุเป้าหมาย"}, "groups": [{"name": "องค์ประกอบที่ 1 การบรรลุผลลัพธ์การเรียนรู้ (Product)", "subgroups": [{"name": "ประเด็นที่ 1.1 การบรรลุมาตรฐานและผลลัพธ์ตามหลักสูตร", "items": [{"no": 1, "text": "ผู้เรียนมีผลการเรียนรู้บรรลุตามมาตรฐานการเรียนรู้และตัวชี้วัดที่กำหนดไว้ในหลักสูตรสถานศึกษา"}, {"no": 2, "text": "ผู้เรียนสามารถแสดงความรู้และทักษะตามผลลัพธ์การเรียนรู้ที่กำหนดไว้ในรายวิชาหรือหน่วยการเรียนรู้ได้อย่างเหมาะสม"}, {"no": 3, "text": "ผลการประเมินคุณภาพผู้เรียนในภาพรวมสะท้อนการบรรลุจุดหมายและเป้าหมายด้านการเรียนรู้ของหลักสูตรสถานศึกษา"}]}, {"name": "ประเด็นที่ 1.2 การพัฒนาสมรรถนะสำคัญ", "items": [{"no": 4, "text": "ผู้เรียนมีผลการประเมินสมรรถนะสำคัญเป็นไปตามเป้าหมายที่หลักสูตรสถานศึกษากำหนด"}, {"no": 5, "text": "ผู้เรียนสามารถประยุกต์ใช้ความรู้ ทักษะ และกระบวนการในการปฏิบัติงานหรือแก้ปัญหาตามสมรรถนะที่หลักสูตรมุ่งพัฒนา"}, {"no": 6, "text": "ผลงานหรือการปฏิบัติของผู้เรียนแสดงให้เห็นถึงพัฒนาการของสมรรถนะสำคัญตามเป้าหมายของหลักสูตรสถานศึกษา"}]}, {"name": "ประเด็นที่ 1.3 การพัฒนาคุณลักษณะอันพึงประสงค์", "items": [{"no": 7, "text": "ผู้เรียนมีผลการประเมินคุณลักษณะอันพึงประสงค์เป็นไปตามเป้าหมายที่หลักสูตรสถานศึกษากำหนด"}, {"no": 8, "text": "ผู้เรียนแสดงพฤติกรรมที่สะท้อนคุณลักษณะอันพึงประสงค์ตามที่หลักสูตรกำหนดในบริบทการเรียนรู้และการดำเนินชีวิต"}, {"no": 9, "text": "ผลการประเมินและหลักฐานพฤติกรรมของผู้เรียนแสดงให้เห็นถึงการพัฒนาคุณลักษณะอันพึงประสงค์ตามเป้าหมายของหลักสูตรสถานศึกษา"}]}]}, {"name": "องค์ประกอบที่ 2 ประสิทธิผลและความเสมอภาคของหลักสูตร (Product)", "subgroups": [{"name": "ประเด็นที่ 2.1 ความก้าวหน้าและความแตกต่างของผลลัพธ์ผู้เรียน", "items": [{"no": 10, "text": "ผู้เรียนมีความก้าวหน้าด้านผลการเรียนรู้เมื่อเปรียบเทียบกับข้อมูลพื้นฐานหรือผลการประเมินในช่วงก่อนหน้า"}, {"no": 11, "text": "ผู้เรียนกลุ่มต่าง ๆ มีความก้าวหน้าในการเรียนรู้ตามเป้าหมายที่เหมาะสมกับความต้องการและศักยภาพของตน"}, {"no": 12, "text": "ผลการวิเคราะห์ข้อมูลผู้เรียนแสดงให้เห็นว่าสถานศึกษาสามารถลดช่องว่างของผลลัพธ์การเรียนรู้ระหว่างกลุ่มผู้เรียนที่มีความแตกต่างกันได้ตามเป้าหมายที่กำหนด"}]}, {"name": "ประเด็นที่ 2.2 ความสอดคล้องของประสบการณ์เรียนรู้ต่อผลลัพธ์", "items": [{"no": 13, "text": "ผู้เรียนแสดงออกถึงความสามารถในการสร้างสรรค์ผลงานหรือพัฒนาทักษะได้ตามความถนัด ความสนใจ และศักยภาพของตนเอง"}, {"no": 14, "text": "ผลลัพธ์การเรียนรู้และหลักฐานการเรียนรู้แสดงการจัดประสบการณ์ที่เอื้อและส่งผลต่อผลลัพธ์ของหลักสูตร"}]}, {"name": "ประเด็นที่ 2.3 ประสิทธิผลของหลักสูตรในภาพรวม", "items": [{"no": 15, "text": "ผลการประเมินหลักสูตรแสดงให้เห็นว่าผู้เรียนบรรลุเป้าหมายสำคัญที่สถานศึกษากำหนดไว้ในหลักสูตร"}, {"no": 16, "text": "ผลการประเมินจากหลายแหล่งมีความสอดคล้องกันเพียงพอที่จะสนับสนุนข้อสรุปเกี่ยวกับคุณภาพและประสิทธิผลของหลักสูตรสถานศึกษา"}, {"no": 17, "text": "ผลการประเมินหลักสูตรในภาพรวมแสดงให้เห็นว่าหลักสูตรสามารถตอบสนองต่อความต้องการจำเป็นและเป้าหมายการพัฒนาผู้เรียนของสถานศึกษาได้"}]}]}]}};
-let EVAL_SCHEMA = JSON.parse(JSON.stringify(DEFAULT_EVAL_SCHEMA));
+
+function buildStarterSchemaFor(currKey) {
+  if (currKey === 'basic2551') return JSON.parse(JSON.stringify(DEFAULT_EVAL_SCHEMA));
+  const meta = getCurriculumMeta(currKey);
+  const s = JSON.parse(JSON.stringify(DEFAULT_EVAL_SCHEMA));
+  s.components.subtitle = `ตาม${meta.name}`;
+  s.components.groups = [
+    { name: 'องค์ประกอบที่ 1 ส่วนนำและจุดมุ่งหมายหลักสูตร', items: [
+      { no: 1, text: `ปกหลักสูตร คำสั่งแต่งตั้งคณะกรรมการ และประกาศใช้${meta.short}` },
+      { no: 2, text: `วิสัยทัศน์ จุดหมาย และคุณลักษณะที่พึงประสงค์ตาม${meta.name}` }
+    ]},
+    { name: 'องค์ประกอบที่ 2 โครงสร้างและการจัดประสบการณ์/การเรียนรู้', items: [
+      { no: 3, text: `โครงสร้างหลักสูตรและกรอบเวลาการจัดประสบการณ์/การเรียนรู้ตาม${meta.short}` },
+      { no: 4, text: 'แนวทางการจัดประสบการณ์/จัดการเรียนรู้และสื่อแหล่งเรียนรู้' }
+    ]},
+    { name: 'องค์ประกอบที่ 3 การวัดและประเมินผล', items: [
+      { no: 5, text: `แนวทางการประเมินพัฒนาการ/ผลการเรียนรู้และเกณฑ์การจบตาม${meta.short}` }
+    ]}
+  ];
+  s.phase1.subtitle = `ตาม${meta.name}`;
+  s.phase1.groups = [
+    { name: 'องค์ประกอบที่ 1 ความสอดคล้องและบริบทของหลักสูตร (Context)', subgroups: [
+      { name: '1.1 ความสอดคล้องกับหลักสูตรและบริบทสถานศึกษา', items: [
+        { no: 1, text: `เป้าหมายและสาระสำคัญสอดคล้องกับ${meta.name}` },
+        { no: 2, text: 'หลักสูตรสถานศึกษามีความเหมาะสมกับบริบทผู้เรียนและชุมชนท้องถิ่น' }
+      ]}
+    ]},
+    { name: 'องค์ประกอบที่ 2 ความพร้อมในการออกแบบและทรัพยากร (Input)', subgroups: [
+      { name: '2.1 ความพร้อมของครู สื่อ และระบบสนับสนุน', items: [
+        { no: 3, text: 'ครูผู้สอนมีความเข้าใจและเตรียมแผนการจัดประสบการณ์/การเรียนรู้พร้อมใช้งาน' },
+        { no: 4, text: 'สถานศึกษาจัดเตรียมสื่อ แหล่งเรียนรู้ และระบบนิเทศภายในรองรับอย่างเหมาะสม' }
+      ]}
+    ]}
+  ];
+  s.phase2.subtitle = `ตาม${meta.name}`;
+  s.phase2.groups = [
+    { name: 'องค์ประกอบที่ 1 การบริหารจัดการและจัดประสบการณ์/การเรียนรู้ (Process)', subgroups: [
+      { name: '1.1 การนำหลักสูตรไปใช้ในชั้นเรียน', items: [
+        { no: 1, text: `ครูจัดประสบการณ์/การเรียนรู้สอดคล้องกับ${meta.name} และเน้นผู้เรียนเป็นสำคัญ` },
+        { no: 2, text: 'มีการประเมินพัฒนาการ/ผลการเรียนรู้ระหว่างเรียนและนำผลมาปรับปรุงอย่างต่อเนื่อง' }
+      ]}
+    ]}
+  ];
+  s.phase3.subtitle = `ตาม${meta.name}`;
+  s.phase3.groups = [
+    { name: 'องค์ประกอบที่ 1 ผลลัพธ์คุณภาพผู้เรียน (Product)', subgroups: [
+      { name: '1.1 การบรรลุเป้าหมายคุณภาพผู้เรียน', items: [
+        { no: 1, text: `ผู้เรียนมีพัฒนาการ/ผลการเรียนรู้บรรลุตามเป้าหมายของ${meta.name}` },
+        { no: 2, text: 'สถานศึกษานำผลการประเมินไปวางแผนพัฒนาหลักสูตรในปีการศึกษาถัดไปอย่างเป็นระบบ' }
+      ]}
+    ]}
+  ];
+  return s;
+}
+
+const SCHEMA_BY_CURRICULUM = {
+  ece2560: buildStarterSchemaFor('ece2560'),
+  ece2568: buildStarterSchemaFor('ece2568'),
+  basic2551: buildStarterSchemaFor('basic2551'),
+  primary2568: buildStarterSchemaFor('primary2568')
+};
+
+let EVAL_SCHEMA = SCHEMA_BY_CURRICULUM.basic2551;
+
+function setActiveCurriculumSchema(currKey) {
+  const k = normalizeCurriculumKey(currKey);
+  STATE.activeCurriculum = k;
+  EVAL_SCHEMA = SCHEMA_BY_CURRICULUM[k] || SCHEMA_BY_CURRICULUM.basic2551;
+  syncPhaseMetaCounts();
+}
 
 const PHASE_META = [
   { key: 'components', navId: 'eval_components', label: 'องค์ประกอบหลักสูตร', short: '13 ข้อ', desc: 'ตรวจสอบความครบถ้วน 5 องค์ประกอบ (13 รายการ)' },
@@ -758,8 +894,9 @@ function getPhaseGroupStats(phaseKey, answers) {
 }
 
 function syncPhaseMetaCounts() {
+  const currMeta = getCurriculumMeta(STATE?.activeCurriculum || 'basic2551');
   const mapDesc = {
-    components: n => `ตรวจสอบความครบถ้วน 5 องค์ประกอบ (${n} รายการ)`,
+    components: n => `ตรวจสอบความครบถ้วนองค์ประกอบ (${n} รายการ)`,
     phase1: n => `Context & Input (${n} รายการ)`,
     phase2: n => `Process & Interim Product (${n} รายการ)`,
     phase3: n => `Product (${n} รายการ)`
@@ -769,54 +906,57 @@ function syncPhaseMetaCounts() {
     m.short = `${n} ข้อ`;
     m.desc = mapDesc[m.key](n);
     if (EVAL_SCHEMA[m.key]) {
-      EVAL_SCHEMA[m.key].subtitle = `ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช 2551 (${n} รายการ)`;
+      EVAL_SCHEMA[m.key].subtitle = `ตาม${currMeta.name} (${n} รายการ)`;
     }
   });
 }
 
 function applyCustomQuestions(rows) {
-  if (!Array.isArray(rows) || rows.length === 0) {
-    EVAL_SCHEMA = JSON.parse(JSON.stringify(DEFAULT_EVAL_SCHEMA));
-    syncPhaseMetaCounts();
-    return;
-  }
-  const rebuilt = JSON.parse(JSON.stringify(DEFAULT_EVAL_SCHEMA));
-  ['components', 'phase1', 'phase2', 'phase3'].forEach(pk => {
-    const pkRows = rows.filter(r => r.phaseKey === pk);
-    if (!pkRows.length) return;
-    if (pk === 'components') {
-      const groupMap = new Map();
-      pkRows.forEach(r => {
-        const gName = r.groupName || 'องค์ประกอบเพิ่มเติม';
-        if (!groupMap.has(gName)) groupMap.set(gName, []);
-        groupMap.get(gName).push({ no: 0, text: r.itemText || '' });
+  CURRICULA_META.forEach(cm => {
+    const base = buildStarterSchemaFor(cm.key);
+    const currRows = Array.isArray(rows)
+      ? rows.filter(r => normalizeCurriculumKey(r.curriculumType || 'basic2551') === cm.key)
+      : [];
+    if (currRows.length > 0) {
+      ['components', 'phase1', 'phase2', 'phase3'].forEach(pk => {
+        const pkRows = currRows.filter(r => r.phaseKey === pk);
+        if (!pkRows.length) return;
+        if (pk === 'components') {
+          const groupMap = new Map();
+          pkRows.forEach(r => {
+            const gName = r.groupName || 'องค์ประกอบเพิ่มเติม';
+            if (!groupMap.has(gName)) groupMap.set(gName, []);
+            groupMap.get(gName).push({ no: 0, text: r.itemText || '' });
+          });
+          let seq = 1;
+          base[pk].groups = Array.from(groupMap.entries()).map(([name, items]) => ({
+            name,
+            items: items.map(it => ({ no: seq++, text: it.text }))
+          }));
+        } else {
+          const groupMap = new Map();
+          pkRows.forEach(r => {
+            const gName = r.groupName || 'องค์ประกอบเพิ่มเติม';
+            const sgName = r.subgroupName || 'ประเด็นย่อย';
+            if (!groupMap.has(gName)) groupMap.set(gName, new Map());
+            const sgMap = groupMap.get(gName);
+            if (!sgMap.has(sgName)) sgMap.set(sgName, []);
+            sgMap.get(sgName).push({ no: 0, text: r.itemText || '' });
+          });
+          let seq = 1;
+          base[pk].groups = Array.from(groupMap.entries()).map(([gName, sgMap]) => ({
+            name: gName,
+            subgroups: Array.from(sgMap.entries()).map(([sgName, items]) => ({
+              name: sgName,
+              items: items.map(it => ({ no: seq++, text: it.text }))
+            }))
+          }));
+        }
       });
-      let seq = 1;
-      rebuilt[pk].groups = Array.from(groupMap.entries()).map(([name, items]) => ({
-        name,
-        items: items.map(it => ({ no: seq++, text: it.text }))
-      }));
-    } else {
-      const groupMap = new Map();
-      pkRows.forEach(r => {
-        const gName = r.groupName || 'องค์ประกอบเพิ่มเติม';
-        const sgName = r.subgroupName || 'ประเด็นย่อย';
-        if (!groupMap.has(gName)) groupMap.set(gName, new Map());
-        const sgMap = groupMap.get(gName);
-        if (!sgMap.has(sgName)) sgMap.set(sgName, []);
-        sgMap.get(sgName).push({ no: 0, text: r.itemText || '' });
-      });
-      let seq = 1;
-      rebuilt[pk].groups = Array.from(groupMap.entries()).map(([gName, sgMap]) => ({
-        name: gName,
-        subgroups: Array.from(sgMap.entries()).map(([sgName, items]) => ({
-          name: sgName,
-          items: items.map(it => ({ no: seq++, text: it.text }))
-        }))
-      }));
     }
+    SCHEMA_BY_CURRICULUM[cm.key] = base;
   });
-  EVAL_SCHEMA = rebuilt;
+  EVAL_SCHEMA = SCHEMA_BY_CURRICULUM[STATE?.activeCurriculum || 'basic2551'] || SCHEMA_BY_CURRICULUM.basic2551;
   syncPhaseMetaCounts();
 }
 
@@ -881,6 +1021,10 @@ const STATE = {
   localPdfBlobUrls: {}, // fileId -> objectURL for immediate inline scrollable reading
   selectedViewerFileIdx: 0,
   summaryTab: 'report',  // 'report' | 'edit'
+  activeCurriculum: 'basic2551',
+  publicCurriculumFilter: 'all',
+  publicSummaryByCurriculum: null,
+  questionEditorCurriculum: 'basic2551',
   questionEditorTab: 'components',
   questionEditorDraft: null
 };
@@ -1460,28 +1604,77 @@ function getEmptyPublicSummary() {
   };
 }
 
+const PUB_CACHE_KEY = 'nst4_public_init_cache_v4';
+
+function applyPublicInitPayload(init) {
+  if (!init || !init.success) return;
+  STATE.academicYear = init.academicYear || '2569';
+  STATE.systemTitle = init.systemTitle || STATE.systemTitle;
+  STATE.activePhases = init.activePhases || ['components', 'phase1'];
+  STATE.schoolNames = init.schoolNames || [];
+  STATE.publicSummaryByCurriculum = init.publicSummaryByCurriculum || { all: init.publicSummary || getEmptyPublicSummary() };
+  if (init.customQuestions !== undefined) applyCustomQuestions(init.customQuestions);
+  document.getElementById('loginSystemTitle').textContent = STATE.systemTitle;
+  document.getElementById('headerTitle').textContent = STATE.systemTitle;
+  const yb = document.getElementById('publicYearBadge');
+  if (yb) yb.textContent = STATE.academicYear;
+  applyBanner(init.bannerUrl);
+  document.getElementById('schoolNameList').innerHTML = STATE.schoolNames.map(n => `<option value="${esc(n)}"></option>`).join('');
+  renderPublicCurriculumTabs();
+  const activeSum = STATE.publicSummaryByCurriculum[STATE.publicCurriculumFilter] || init.publicSummary || getEmptyPublicSummary();
+  renderPublicLandingDashboard(activeSum);
+}
+
+function renderPublicCurriculumTabs() {
+  const el = document.getElementById('publicCurriculumTabs');
+  if (!el) return;
+  const items = [{ key: 'all', short: 'ทุกหลักสูตร (รวม)' }, ...CURRICULA_META];
+  el.innerHTML = items.map(it => {
+    const active = STATE.publicCurriculumFilter === it.key;
+    const cnt = STATE.publicSummaryByCurriculum?.[it.key]?.totalSchools;
+    const cntTxt = (cnt !== undefined) ? ` (${cnt})` : '';
+    return `<button type="button" onclick="selectPublicCurriculumFilter('${it.key}')"
+      class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${active ? 'bg-navy-800 text-white border-navy-800 shadow-xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'}">
+      ${esc(it.short)}${cntTxt}
+    </button>`;
+  }).join('');
+}
+
+function selectPublicCurriculumFilter(currKey) {
+  STATE.publicCurriculumFilter = currKey;
+  renderPublicCurriculumTabs();
+  const sum = STATE.publicSummaryByCurriculum?.[currKey] || getEmptyPublicSummary();
+  renderPublicLandingDashboard(sum);
+}
+
 async function refreshPublicLandingData() {
-  // แสดงโครงร่างแดชบอร์ดครบทุกส่วนทันที (ไม่ปล่อยว่าง) แล้วค่อยอัปเดตตัวเลขจริงจาก Google Sheets
-  renderPublicLandingDashboard(getEmptyPublicSummary());
+  // 1. แสดงผลทันที (0ms) จากข้อมูลแคชล่าสุด หรือโครงร่างว่าง ไม่ขึ้นหน้าต่างหมุนบังจอ
+  let paintedFromCache = false;
+  try {
+    const cachedRaw = localStorage.getItem(PUB_CACHE_KEY);
+    if (cachedRaw) {
+      applyPublicInitPayload(JSON.parse(cachedRaw));
+      paintedFromCache = true;
+    }
+  } catch (e) {}
+  if (!paintedFromCache) {
+    renderPublicCurriculumTabs();
+    renderPublicLandingDashboard(getEmptyPublicSummary());
+  }
+
+  const syncEl = document.getElementById('publicSyncBadge');
+  if (syncEl) syncEl.innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin mr-1 text-sky-600"></i>กำลังอัปเดตข้อมูลล่าสุด...';
+
   try {
     const init = await callServer('getPublicInitData');
     if (init.success) {
-      STATE.academicYear = init.academicYear || '2569';
-      STATE.systemTitle = init.systemTitle || STATE.systemTitle;
-      STATE.activePhases = init.activePhases || ['components', 'phase1'];
-      STATE.schoolNames = init.schoolNames || [];
-      if (init.customQuestions !== undefined) applyCustomQuestions(init.customQuestions);
-      document.getElementById('loginSystemTitle').textContent = STATE.systemTitle;
-      document.getElementById('headerTitle').textContent = STATE.systemTitle;
-      const yb = document.getElementById('publicYearBadge');
-      if (yb) yb.textContent = STATE.academicYear;
-      applyBanner(init.bannerUrl);
-      document.getElementById('schoolNameList').innerHTML = STATE.schoolNames.map(n => `<option value="${esc(n)}"></option>`).join('');
-      renderPublicLandingDashboard(init.publicSummary || getEmptyPublicSummary());
+      try { localStorage.setItem(PUB_CACHE_KEY, JSON.stringify(init)); } catch (e) {}
+      applyPublicInitPayload(init);
+      if (syncEl) syncEl.innerHTML = '<i class="fa-solid fa-signal mr-1 text-emerald-600"></i>ข้อมูลสาธารณะเขตพื้นที่';
     }
   } catch (e) {
     console.error('GAS API fetch error:', e);
-    renderPublicLandingDashboard(getEmptyPublicSummary());
+    if (syncEl) syncEl.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1 text-amber-600"></i>เชื่อมต่อข้อมูลไม่สำเร็จ';
     toast('เชื่อมต่อ Google Sheets ไม่สำเร็จ: ' + (e && e.message ? e.message : 'กรุณาตรวจสอบลิงก์ GAS_API_URL'), 'warn');
   }
 }
@@ -1650,11 +1843,8 @@ function renderPublicLandingDashboard(sum) {
   }
 }
 
-window.addEventListener('DOMContentLoaded', async () => {
-  showLoader('กำลังโหลดข้อมูลภาพรวมเขตพื้นที่...');
-  try {
-    await refreshPublicLandingData();
-  } finally { hideLoader(); }
+window.addEventListener('DOMContentLoaded', () => {
+  refreshPublicLandingData();
 });
 
 function setLoginRole(role) {
@@ -1743,20 +1933,28 @@ async function loadAdminWorkspace() {
   } finally { hideLoader(); }
 }
 
-async function loadSchoolWorkspace(schoolCode) {
+async function loadSchoolWorkspace(schoolCode, curriculumType = '') {
   showLoader('กำลังโหลดข้อมูลสถานศึกษาและแบบประเมิน...');
   try {
-    const res = await callServer('getSchoolFullData', schoolCode);
+    const res = await callServer('getSchoolFullData', schoolCode, curriculumType || '');
     if (!res.success) { toast(res.message, 'error'); return; }
     STATE.currentSchool = res;
     if (res.activePhases) STATE.activePhases = res.activePhases;
     if (res.customQuestions !== undefined) applyCustomQuestions(res.customQuestions);
+    setActiveCurriculumSchema(res.activeCurriculum || res.profile?.curricula?.[0] || 'basic2551');
     STATE.viewMode = 'school';
     STATE.selectedViewerFileIdx = 0;
     updateShellHeaderForMode();
     renderSidebar();
     navigateTo('school_dashboard');
   } finally { hideLoader(); }
+}
+
+async function switchSchoolCurriculum(currKey) {
+  if (!STATE.currentSchool?.profile?.schoolCode) return;
+  if (currKey === STATE.activeCurriculum) return;
+  await loadSchoolWorkspace(STATE.currentSchool.profile.schoolCode, currKey);
+  toast('สลับหลักสูตรเป็น: ' + getCurriculumMeta(currKey).short, 'info');
 }
 
 async function enterSchoolPreview(schoolCode) {
@@ -1823,7 +2021,24 @@ function renderSidebar() {
     `;
   } else {
     const hasPdf = (STATE.currentSchool?.curriculumFiles || []).length > 0;
+    const assigned = parseCurriculaList(STATE.currentSchool?.profile?.curricula);
+    const currSwitcherHtml = `
+      <div class="px-2 pb-2 mb-2 border-b border-white/10">
+        <div class="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300">หลักสูตรที่สถานศึกษาใช้ (${assigned.length})</div>
+        <div class="space-y-1">
+          ${assigned.map(ck => {
+            const cm = getCurriculumMeta(ck);
+            const active = ck === STATE.activeCurriculum;
+            return `<button type="button" onclick="switchSchoolCurriculum('${ck}')"
+              class="w-full px-2.5 py-2 rounded-xl text-left text-xs font-semibold flex items-center justify-between gap-2 transition ${active ? 'bg-sky-500 text-white shadow' : 'bg-white/5 hover:bg-white/15 text-slate-300'}">
+              <span class="truncate"><i class="fa-solid fa-book-open mr-1.5"></i>${esc(cm.short)}</span>
+              ${active ? '<i class="fa-solid fa-circle-check text-[11px] shrink-0"></i>' : ''}
+            </button>`;
+          }).join('')}
+        </div>
+      </div>`;
     nav.innerHTML = `
+      ${currSwitcherHtml}
       <div class="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">เมนูหลักสถานศึกษา</div>
       ${navBtn('school_dashboard', 'fa-gauge-high', 'แดชบอร์ดของโรงเรียน')}
       ${navBtn('school_profile', 'fa-school', 'ข้อมูลพื้นฐานของโรงเรียน')}
@@ -2353,7 +2568,7 @@ function togglePdfFullscreen() {
 }
 
 async function deleteSchoolPdfFile(fileId, fileName) {
-  if (!confirm(`ยืนยันการลบไฟล์ PDF "${fileName}" ใช่หรือไม่?\n(หลังลบแล้วสามารถอัปโหลดไฟล์หลักสูตรใหม่ได้ทันที)`)) return;
+  if (!(await showConfirmDialog(`ยืนยันการลบไฟล์ PDF "${fileName}" ใช่หรือไม่?\n(หลังลบแล้วสามารถอัปโหลดไฟล์หลักสูตรใหม่ได้ทันที)`, { title: 'ยืนยันการลบไฟล์ PDF', confirmText: 'ลบไฟล์', danger: true }))) return;
   const p = STATE.currentSchool.profile;
   showLoader('กำลังลบไฟล์ PDF ออกจากระบบ...');
   try {
@@ -2363,7 +2578,7 @@ async function deleteSchoolPdfFile(fileId, fileName) {
         try { URL.revokeObjectURL(STATE.localPdfBlobUrls[fileId]); } catch(e) {}
         delete STATE.localPdfBlobUrls[fileId];
       }
-      const fresh = await callServer('getSchoolFullData', p.schoolCode);
+      const fresh = await callServer('getSchoolFullData', p.schoolCode, STATE.activeCurriculum);
       if (fresh.success) STATE.currentSchool = fresh;
       STATE.selectedViewerFileIdx = 0;
       renderSidebar();
@@ -2428,7 +2643,7 @@ async function startChunkedPdfUpload() {
 
     lbl.textContent = 'กำลังเตรียมการอัปโหลดไฟล์...';
     const init = await callServer('initResumablePdfUpload', {
-      schoolCode: p.schoolCode, schoolName: p.schoolName,
+      schoolCode: p.schoolCode, schoolName: p.schoolName, curriculumType: STATE.activeCurriculum,
       fileName: selectedPdfFile.name, fileSize: selectedPdfFile.size,
       academicYear: STATE.academicYear, origin: window.location.origin
     });
@@ -2455,7 +2670,7 @@ async function startChunkedPdfUpload() {
     bar.style.width = '100%'; pctEl.textContent = '100%';
     lbl.textContent = 'กำลังบันทึกข้อมูลไฟล์...';
     const fin = await callServer('finalizePdfUpload', {
-      schoolCode: p.schoolCode, schoolName: p.schoolName, fileId: uploadedFileMeta.id,
+      schoolCode: p.schoolCode, schoolName: p.schoolName, curriculumType: STATE.activeCurriculum, fileId: uploadedFileMeta.id,
       fileName: selectedPdfFile.name, fileSize: selectedPdfFile.size,
       academicYear: STATE.academicYear, uploadedBy: p.schoolName
     });
@@ -2712,7 +2927,7 @@ async function uploadItemEvidence(phaseKey, itemNo, input) {
     const b64 = await fileToBase64(file);
     const p = STATE.currentSchool.profile;
     const res = await callServer('uploadEvidenceFile', {
-      schoolCode: p.schoolCode, schoolName: p.schoolName, phaseKey, itemNo,
+      schoolCode: p.schoolCode, schoolName: p.schoolName, curriculumType: STATE.activeCurriculum, phaseKey, itemNo,
       fileName: file.name, mimeType: file.type, base64Data: b64
     });
     if (res.success) {
@@ -2752,12 +2967,12 @@ async function submitEvaluationPhase(phaseKey) {
   showLoader('กำลังคำนวณสถิติและบันทึกผลการประเมิน...');
   try {
     const res = await callServer('saveEvaluationPhase', {
-      schoolCode: p.schoolCode, schoolName: p.schoolName, phaseKey,
+      schoolCode: p.schoolCode, schoolName: p.schoolName, curriculumType: STATE.activeCurriculum, phaseKey,
       academicYear: STATE.academicYear, answers: currentDraftAnswers, comment,
       totalItems, compMeans
     });
     if (res.success) {
-      const fresh = await callServer('getSchoolFullData', p.schoolCode);
+      const fresh = await callServer('getSchoolFullData', p.schoolCode, STATE.activeCurriculum);
       if (fresh.success) STATE.currentSchool = fresh;
       renderSidebar();
       toast('บันทึกผลการประเมินเรียบร้อยแล้ว');
@@ -2771,13 +2986,13 @@ async function resetCurrentSchoolPhase(phaseKey) {
     return;
   }
   const label = PHASE_META.find(m => m.key === phaseKey)?.label || phaseKey;
-  if (!confirm(`ยืนยันการรีเซ็ตคำตอบและคะแนนทั้งหมดของ "${label}" ใช่หรือไม่?\nข้อมูลที่ประเมินไว้ในระยะนี้จะถูกล้างเพื่อให้เริ่มประเมินใหม่`)) return;
+  if (!(await showConfirmDialog(`ยืนยันการรีเซ็ตคำตอบและคะแนนทั้งหมดของ "${label}" ใช่หรือไม่?\nข้อมูลที่ประเมินไว้ในระยะนี้จะถูกล้างเพื่อให้เริ่มประเมินใหม่`, { title: 'ยืนยันการรีเซ็ตคำตอบ', confirmText: 'รีเซ็ตระยะนี้', danger: true }))) return;
   const p = STATE.currentSchool.profile;
   showLoader('กำลังรีเซ็ตข้อมูลการประเมิน...');
   try {
-    const res = await callServer('resetSchoolEvaluationPhase', { schoolCode: p.schoolCode, phaseKey });
+    const res = await callServer('resetSchoolEvaluationPhase', { schoolCode: p.schoolCode, curriculumType: STATE.activeCurriculum, phaseKey });
     if (res.success) {
-      const fresh = await callServer('getSchoolFullData', p.schoolCode);
+      const fresh = await callServer('getSchoolFullData', p.schoolCode, STATE.activeCurriculum);
       if (fresh.success) STATE.currentSchool = fresh;
       renderSidebar();
       if (phaseKey === 'components') renderComponentsEvalForm(document.getElementById('mainContent'));
@@ -2844,7 +3059,7 @@ function buildOfficialSarabunReportHtml() {
   const page1 = `
     <div style="text-align:center; font-weight:700; font-size:16pt; line-height:1.35;">
       <div>แบบสรุปผลการประเมินหลักสูตรสถานศึกษา</div>
-      <div>ตามหลักสูตรแกนกลางการศึกษาขั้นพื้นฐาน พุทธศักราช 2551</div>
+      <div>ตาม${esc(getCurriculumMeta(STATE.activeCurriculum).name)}</div>
       <div>สำนักงานเขตพื้นที่การศึกษาประถมศึกษานครศรีธรรมราช เขต 4</div>
     </div>
 
@@ -3241,9 +3456,10 @@ async function handleSaveSummary(e) {
 
   showLoader('กำลังบันทึกแบบสรุปผลการประเมิน...');
   try {
+    raw.curriculumType = STATE.activeCurriculum;
     const res = await callServer('saveEvaluationSummary', raw);
     if (res.success) {
-      const fresh = await callServer('getSchoolFullData', raw.schoolCode);
+      const fresh = await callServer('getSchoolFullData', raw.schoolCode, STATE.activeCurriculum);
       if (fresh.success) STATE.currentSchool = fresh;
       STATE.summaryTab = 'report';
       renderSummaryReport(document.getElementById('mainContent'));
@@ -3459,8 +3675,12 @@ function renderAdminSchoolsTable(main) {
           </button>
         </div>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <input id="filterSchoolQ" oninput="filterAdminSchools()" placeholder="ค้นหาชื่อโรงเรียน / รหัส 8 หลัก / ผู้บริหาร..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <input id="filterSchoolQ" oninput="filterAdminSchools()" placeholder="ค้นหาชื่อโรงเรียน / รหัส 8 หลัก..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+        <select id="filterCurriculum" onchange="filterAdminSchools()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+          <option value="">ทุกหลักสูตร (4 ชุด)</option>
+          ${CURRICULA_META.map(c => `<option value="${c.key}">${esc(c.short)}</option>`).join('')}
+        </select>
         <select id="filterAmphoe" onchange="filterAdminSchools()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
           <option value="">ทุกอำเภอ</option>
           ${amphoes.map(a => `<option value="${esc(a)}">อ.${esc(a)}</option>`).join('')}
@@ -3490,10 +3710,13 @@ function renderAdminSchoolsTable(main) {
 
 function filterAdminSchools() {
   const q = (document.getElementById('filterSchoolQ')?.value || '').toLowerCase();
+  const currF = document.getElementById('filterCurriculum')?.value || '';
   const amp = document.getElementById('filterAmphoe')?.value || '';
   const pdf = document.getElementById('filterPdfStatus')?.value || '';
   const rows = (STATE.adminData.schools || []).filter(s => {
+    const sCurrs = parseCurriculaList(s.curricula);
     if (q && !(s.schoolName.toLowerCase().includes(q) || s.schoolCode.includes(q) || (s.directorName||'').toLowerCase().includes(q))) return false;
+    if (currF && !sCurrs.includes(currF)) return false;
     if (amp && s.amphoe !== amp) return false;
     if (pdf === 'yes' && !s.hasPdf) return false;
     if (pdf === 'no' && s.hasPdf) return false;
@@ -3504,7 +3727,11 @@ function filterAdminSchools() {
     : rows.map(s => `
       <tr class="hover:bg-slate-50">
         <td class="px-3 py-2.5 font-mono text-xs text-slate-600">${esc(s.schoolCode)}</td>
-        <td class="px-3 py-2.5"><div class="font-semibold text-slate-800">${esc(s.schoolName)}</div><div class="text-[11px] text-slate-500">อ.${esc(s.amphoe||'-')} • ผอ.${esc(s.directorName||'-')}</div></td>
+        <td class="px-3 py-2.5">
+          <div class="font-semibold text-slate-800">${esc(s.schoolName)}</div>
+          <div class="text-[11px] text-slate-500">เครือข่าย${esc(s.schoolGroup||s.amphoe||'-')} • ผอ.${esc(s.directorName||'-')}</div>
+          <div class="flex flex-wrap gap-1 mt-1">${parseCurriculaList(s.curricula).map(ck => { const cm = getCurriculumMeta(ck); return `<span class="text-[10px] px-1.5 py-0.5 rounded border font-semibold ${cm.badge}">${esc(cm.short)}</span>`; }).join('')}</div>
+        </td>
         <td class="px-3 py-2.5 text-center text-xs">${s.studentsCount||0} / ${s.teachersCount||0}</td>
         <td class="px-3 py-2.5 text-center">${s.hasPdf ? `<span class="text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-lg">${s.pdfSizeMB} MB</span>` : '<span class="text-xs text-slate-400">-</span>'}</td>
         <td class="px-3 py-2.5 text-center text-xs"><span class="px-2 py-0.5 rounded-full font-semibold ${qualityBadgeClass(s.compVerdict)}">${s.compMean ? s.compMean.toFixed(2) : '-'}</span></td>
@@ -3549,6 +3776,8 @@ function openAdminSchoolFormModal(schoolCode = '') {
   const codeEl = document.getElementById('asf_schoolCode');
   codeEl.readOnly = !!existing;
   codeEl.classList.toggle('bg-slate-100', !!existing);
+  const assigned = existing ? parseCurriculaList(existing.curricula) : ['basic2551'];
+  document.querySelectorAll('.asf-curr-check').forEach(cb => { cb.checked = assigned.includes(cb.value); });
   if (existing) {
     ['schoolCode','schoolName','tambon','amphoe','schoolGroup','studentsCount','teachersCount','directorName','directorPhone','academicHeadName','academicHeadPhone','email','educationLevels','curriculumYear','evalAcademicYear'].forEach(k => {
       const el = document.getElementById('asf_' + k);
@@ -3573,7 +3802,10 @@ async function submitAdminSchoolForm(e) {
   const data = Object.fromEntries(new FormData(e.target).entries());
   const code = String(data.schoolCode || '').replace(/\D/g, '').trim();
   if (code.length !== 8) { toast('รหัสโรงเรียนต้องเป็นตัวเลข 8 หลักเท่านั้น', 'warn'); return; }
+  const selectedCurrs = Array.from(document.querySelectorAll('.asf-curr-check:checked')).map(cb => cb.value);
+  if (!selectedCurrs.length) { toast('กรุณาเลือกหลักสูตรที่โรงเรียนใช้อย่างน้อย 1 หลักสูตร', 'warn'); return; }
   data.schoolCode = code;
+  data.curricula = selectedCurrs;
   data.studentsCount = Number(data.studentsCount || 0);
   data.teachersCount = Number(data.teachersCount || 0);
   showLoader('กำลังบันทึกข้อมูลโรงเรียน...');
@@ -3622,10 +3854,11 @@ async function submitAdminResetSchool() {
   const name = document.getElementById('arm_schoolName').value;
   const targets = Array.from(document.querySelectorAll('.arm-check:checked')).map(cb => cb.value);
   if (!targets.length) { toast('กรุณาเลือกอย่างน้อย 1 รายการที่ต้องการรีเซ็ต', 'warn'); return; }
-  if (!confirm(`ยืนยันการรีเซ็ตข้อมูลที่เลือก (${targets.length} รายการ) ของ "${name}" ใช่หรือไม่?\nการดำเนินการนี้ไม่สามารถย้อนกลับได้`)) return;
+  if (!(await showConfirmDialog(`ยืนยันการรีเซ็ตข้อมูลที่เลือก (${targets.length} รายการ) ของ "${name}" ใช่หรือไม่?\nการดำเนินการนี้ไม่สามารถย้อนกลับได้`, { title: 'ยืนยันการรีเซ็ตข้อมูลโรงเรียน', confirmText: 'รีเซ็ตข้อมูล', danger: true }))) return;
   showLoader('กำลังรีเซ็ตข้อมูลโรงเรียน...');
   try {
-    const res = await callServer('adminResetSchoolData', { schoolCode: code, targets });
+    const curriculumType = document.getElementById('arm_curriculumType')?.value || 'all';
+    const res = await callServer('adminResetSchoolData', { schoolCode: code, curriculumType, targets });
     if (res.success) {
       closeAdminResetSchoolModal();
       const fresh = await callServer('getAdminDashboardData');
@@ -3640,7 +3873,7 @@ async function submitAdminResetSchool() {
 async function confirmDeleteSchoolAdmin() {
   const code = document.getElementById('arm_schoolCode').value;
   const name = document.getElementById('arm_schoolName').value;
-  if (!confirm(`⚠️ ยืนยันการลบ "${name}" (รหัส ${code}) ออกจากระบบถาวร?\nข้อมูลโรงเรียน ผลการประเมินทุกระยะ และไฟล์ PDF ทั้งหมดของโรงเรียนนี้จะถูกลบทั้งหมด`)) return;
+  if (!(await showConfirmDialog(`ยืนยันการลบ "${name}" (รหัส ${code}) ออกจากระบบถาวร?\nข้อมูลโรงเรียน ผลการประเมินทุกระยะ และไฟล์ PDF ทั้งหมดของโรงเรียนนี้จะถูกลบทั้งหมด`, { title: 'ยืนยันการลบโรงเรียนถาวร', confirmText: 'ลบโรงเรียนถาวร', danger: true }))) return;
   showLoader('กำลังลบโรงเรียนออกจากระบบ...');
   try {
     const res = await callServer('deleteSchoolAdmin', code);
@@ -3658,9 +3891,80 @@ async function confirmDeleteSchoolAdmin() {
 // ============================================================================
 // ADMIN VIEW: DYNAMIC QUESTION BANK MANAGER (ADD / EDIT / DELETE QUESTIONS)
 // ============================================================================
+function showConfirmDialog(message, opts = {}) {
+  return new Promise(resolve => {
+    const old = document.getElementById('customConfirmOverlay');
+    if (old) old.remove();
+    const title = opts.title || 'ยืนยันการดำเนินการ';
+    const confirmText = opts.confirmText || 'ยืนยัน';
+    const cancelText = opts.cancelText || 'ยกเลิก';
+    const danger = opts.danger !== false;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'customConfirmOverlay';
+    overlay.className = 'fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4';
+    overlay.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+        <div class="px-5 py-3.5 ${danger ? 'bg-rose-600' : 'bg-navy-800'} text-white flex items-center gap-2.5">
+          <i class="fa-solid ${danger ? 'fa-triangle-exclamation' : 'fa-circle-question'} text-base"></i>
+          <h3 class="font-bold text-sm">${esc(title)}</h3>
+        </div>
+        <div class="p-5 text-sm text-slate-700 leading-relaxed whitespace-pre-line">${esc(message)}</div>
+        <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" id="ccCancelBtn" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">${esc(cancelText)}</button>
+          <button type="button" id="ccOkBtn" class="px-4 py-2 rounded-xl ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-navy-700 hover:bg-navy-800'} text-white text-xs font-bold shadow-xs transition">${esc(confirmText)}</button>
+        </div>
+      </div>`;
+
+    const cleanup = (val) => {
+      document.removeEventListener('keydown', onKey);
+      overlay.remove();
+      resolve(val);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') cleanup(false);
+    };
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(false); });
+    document.body.appendChild(overlay);
+    document.getElementById('ccCancelBtn').onclick = () => cleanup(false);
+    document.getElementById('ccOkBtn').onclick = () => cleanup(true);
+    document.addEventListener('keydown', onKey);
+    document.getElementById('ccOkBtn').focus();
+  });
+}
+
+function renumberSchema(schema) {
+  ['components', 'phase1', 'phase2', 'phase3'].forEach(pk => {
+    const s = schema && schema[pk];
+    if (!s || !Array.isArray(s.groups)) return;
+    let seq = 1;
+    if (pk === 'components') {
+      s.groups.forEach(g => {
+        g.name = String(g.name || '').trim() || 'องค์ประกอบหลัก';
+        g.items = Array.isArray(g.items) ? g.items : [];
+        g.items.forEach(it => { it.no = seq++; });
+      });
+    } else {
+      s.groups.forEach(g => {
+        g.name = String(g.name || '').trim() || 'องค์ประกอบหลัก';
+        g.subgroups = Array.isArray(g.subgroups) ? g.subgroups : [];
+        g.subgroups.forEach(sg => {
+          sg.name = String(sg.name || '').trim() || 'หัวข้อย่อย';
+          sg.items = Array.isArray(sg.items) ? sg.items : [];
+          sg.items.forEach(it => { it.no = seq++; });
+        });
+      });
+    }
+  });
+  return schema;
+}
+
 function renderAdminQuestionsManager(main) {
-  if (!STATE.questionEditorDraft) {
-    STATE.questionEditorDraft = JSON.parse(JSON.stringify(EVAL_SCHEMA));
+  const currKey = STATE.questionEditorCurriculum || 'basic2551';
+  const currMeta = getCurriculumMeta(currKey);
+  if (!STATE.questionEditorDraft || STATE.questionEditorDraft._currKey !== currKey) {
+    STATE.questionEditorDraft = JSON.parse(JSON.stringify(SCHEMA_BY_CURRICULUM[currKey] || SCHEMA_BY_CURRICULUM.basic2551));
+    STATE.questionEditorDraft._currKey = currKey;
   }
   const draft = STATE.questionEditorDraft;
   const tab = STATE.questionEditorTab || 'components';
@@ -3681,65 +3985,163 @@ function renderAdminQuestionsManager(main) {
   let editorHtml = '';
   if (tab === 'components') {
     schema.groups.forEach((g, gi) => {
+      const canUp = gi > 0;
+      const canDown = gi < schema.groups.length - 1;
       editorHtml += `
-        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
-          <div class="px-4 py-2.5 bg-sky-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-navy-900 text-sm">${esc(g.name)} (${g.items.length} ข้อ)</span>
-            <button type="button" onclick="addQuestionItem('${tab}', ${gi}, -1)" class="px-3 py-1 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold">
-              <i class="fa-solid fa-plus mr-1"></i> เพิ่มข้อคำถามในหมวดนี้
-            </button>
+        <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+          <div class="px-4 py-2.5 bg-sky-50 border-b border-slate-200 flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-navy-800 text-white text-[11px] font-bold shrink-0">องค์ประกอบที่ ${gi + 1}</span>
+            <input type="text" value="${esc(g.name)}" oninput="updateQuestionGroupName('${tab}', ${gi}, this.value)"
+              placeholder="ระบุชื่อองค์ประกอบหลัก..."
+              class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-sky-200 bg-white text-sm font-bold text-navy-900 outline-none focus:ring-2 focus:ring-navy-600" />
+            <span class="text-xs font-semibold text-slate-500 shrink-0">(${(g.items || []).length} ข้อ)</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveQuestionGroup('${tab}', ${gi}, -1)" ${canUp ? '' : 'disabled'} title="เลื่อนขึ้น"
+                class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs disabled:opacity-35">
+                <i class="fa-solid fa-arrow-up"></i>
+              </button>
+              <button type="button" onclick="moveQuestionGroup('${tab}', ${gi}, 1)" ${canDown ? '' : 'disabled'} title="เลื่อนลง"
+                class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs disabled:opacity-35">
+                <i class="fa-solid fa-arrow-down"></i>
+              </button>
+              <button type="button" onclick="addQuestionItem('${tab}', ${gi}, -1)" class="px-2.5 py-1.5 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold">
+                <i class="fa-solid fa-plus mr-1"></i> เพิ่มข้อคำถามย่อย
+              </button>
+              <button type="button" onclick="deleteQuestionGroup('${tab}', ${gi})" title="ลบองค์ประกอบหลักนี้"
+                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold">
+                <i class="fa-solid fa-trash-can mr-1"></i> ลบหมวด
+              </button>
+            </div>
           </div>
           <div class="divide-y divide-slate-100">
-            ${g.items.map((it, ii) => {
+            ${(g.items || []).map((it, ii) => {
               const no = seq++;
+              const itemUp = ii > 0;
+              const itemDown = ii < g.items.length - 1;
               return `
-                <div class="p-3 flex items-start gap-2.5 hover:bg-slate-50/70">
+                <div class="p-3 flex items-start gap-2 hover:bg-slate-50/70">
                   <span class="w-8 h-8 rounded-lg bg-slate-100 text-navy-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${no}</span>
-                  <textarea rows="2" onchange="updateQuestionItemText('${tab}', ${gi}, -1, ${ii}, this.value)"
+                  <textarea rows="2" oninput="updateQuestionItemText('${tab}', ${gi}, -1, ${ii}, this.value)"
+                    placeholder="กรอกข้อความข้อคำถามย่อย..."
                     class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-navy-600">${esc(it.text)}</textarea>
-                  <button type="button" onclick="deleteQuestionItem('${tab}', ${gi}, -1, ${ii})" title="ลบข้อคำถามนี้"
-                    class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs shrink-0">
-                    <i class="fa-solid fa-trash-can"></i>
-                  </button>
+                  <div class="flex flex-col gap-1 shrink-0">
+                    <div class="flex gap-1">
+                      <button type="button" onclick="moveQuestionItem('${tab}', ${gi}, -1, ${ii}, -1)" ${itemUp ? '' : 'disabled'} title="เลื่อนข้อขึ้น"
+                        class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-[11px] disabled:opacity-35">
+                        <i class="fa-solid fa-chevron-up"></i>
+                      </button>
+                      <button type="button" onclick="moveQuestionItem('${tab}', ${gi}, -1, ${ii}, 1)" ${itemDown ? '' : 'disabled'} title="เลื่อนข้อลง"
+                        class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-[11px] disabled:opacity-35">
+                        <i class="fa-solid fa-chevron-down"></i>
+                      </button>
+                      <button type="button" onclick="deleteQuestionItem('${tab}', ${gi}, -1, ${ii})" title="ลบข้อคำถามนี้"
+                        class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs">
+                        <i class="fa-solid fa-trash-can"></i>
+                      </button>
+                    </div>
+                  </div>
                 </div>`;
-            }).join('') || '<div class="p-4 text-xs text-slate-400 text-center">ยังไม่มีข้อคำถามในหมวดนี้</div>'}
+            }).join('') || '<div class="p-4 text-xs text-slate-400 text-center">ยังไม่มีข้อคำถามย่อยในองค์ประกอบนี้ — กดปุ่ม "+ เพิ่มข้อคำถามย่อย" ด้านบน</div>'}
           </div>
         </div>`;
     });
   } else {
     schema.groups.forEach((g, gi) => {
+      const canUp = gi > 0;
+      const canDown = gi < schema.groups.length - 1;
       editorHtml += `
-        <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white">
-          <div class="px-4 py-3 bg-navy-800 text-white font-bold text-sm">${esc(g.name)}</div>
+        <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-2xs">
+          <div class="px-4 py-3 bg-navy-800 text-white flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-white/15 text-sky-200 text-[11px] font-bold shrink-0">องค์ประกอบหลัก ${gi + 1}</span>
+            <input type="text" value="${esc(g.name)}" oninput="updateQuestionGroupName('${tab}', ${gi}, this.value)"
+              placeholder="ระบุชื่อองค์ประกอบหลัก..."
+              class="flex-1 min-w-[220px] px-3 py-1.5 rounded-lg bg-white/95 text-navy-900 font-bold text-sm outline-none focus:ring-2 focus:ring-sky-300" />
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveQuestionGroup('${tab}', ${gi}, -1)" ${canUp ? '' : 'disabled'} title="เลื่อนองค์ประกอบขึ้น"
+                class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs disabled:opacity-30">
+                <i class="fa-solid fa-arrow-up"></i>
+              </button>
+              <button type="button" onclick="moveQuestionGroup('${tab}', ${gi}, 1)" ${canDown ? '' : 'disabled'} title="เลื่อนองค์ประกอบลง"
+                class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs disabled:opacity-30">
+                <i class="fa-solid fa-arrow-down"></i>
+              </button>
+              <button type="button" onclick="addQuestionSubgroup('${tab}', ${gi})"
+                class="px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold">
+                <i class="fa-solid fa-folder-plus mr-1"></i> เพิ่มหัวข้อย่อย
+              </button>
+              <button type="button" onclick="deleteQuestionGroup('${tab}', ${gi})" title="ลบองค์ประกอบหลักนี้"
+                class="px-2.5 py-1.5 rounded-lg bg-rose-500/90 hover:bg-rose-600 text-white text-xs font-semibold">
+                <i class="fa-solid fa-trash-can mr-1"></i> ลบองค์ประกอบ
+              </button>
+            </div>
+          </div>
           <div class="p-4 space-y-4">
-            ${g.subgroups.map((sg, sgi) => `
+            ${(g.subgroups || []).map((sg, sgi) => {
+              const sgUp = sgi > 0;
+              const sgDown = sgi < g.subgroups.length - 1;
+              return `
               <div class="border border-slate-200 rounded-xl overflow-hidden">
-                <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-semibold text-slate-800 text-xs">${esc(sg.name)} (${sg.items.length} ข้อ)</span>
-                  <button type="button" onclick="addQuestionItem('${tab}', ${gi}, ${sgi})" class="px-2.5 py-1 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-[11px] font-semibold">
-                    <i class="fa-solid fa-plus mr-1"></i> เพิ่มข้อคำถาม
-                  </button>
+                <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">หัวข้อย่อย ${gi + 1}.${sgi + 1}</span>
+                  <input type="text" value="${esc(sg.name)}" oninput="updateQuestionSubgroupName('${tab}', ${gi}, ${sgi}, this.value)"
+                    placeholder="ระบุชื่อหัวข้อย่อย / ประเด็นย่อย..."
+                    class="flex-1 min-w-[180px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-navy-600" />
+                  <span class="text-[11px] text-slate-500 shrink-0">(${(sg.items || []).length} ข้อ)</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="moveQuestionSubgroup('${tab}', ${gi}, ${sgi}, -1)" ${sgUp ? '' : 'disabled'} title="เลื่อนหัวข้อย่อยขึ้น"
+                      class="w-6 h-6 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-[10px] disabled:opacity-35">
+                      <i class="fa-solid fa-arrow-up"></i>
+                    </button>
+                    <button type="button" onclick="moveQuestionSubgroup('${tab}', ${gi}, ${sgi}, 1)" ${sgDown ? '' : 'disabled'} title="เลื่อนหัวข้อย่อยลง"
+                      class="w-6 h-6 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-[10px] disabled:opacity-35">
+                      <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                    <button type="button" onclick="addQuestionItem('${tab}', ${gi}, ${sgi})" class="px-2.5 py-1 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-[11px] font-semibold">
+                      <i class="fa-solid fa-plus mr-1"></i> เพิ่มข้อคำถามย่อย
+                    </button>
+                    <button type="button" onclick="deleteQuestionSubgroup('${tab}', ${gi}, ${sgi})" title="ลบหัวข้อย่อยนี้"
+                      class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-semibold">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </div>
                 </div>
                 <div class="divide-y divide-slate-100">
-                  ${sg.items.map((it, ii) => {
+                  ${(sg.items || []).map((it, ii) => {
                     const no = seq++;
+                    const itemUp = ii > 0;
+                    const itemDown = ii < sg.items.length - 1;
                     return `
-                      <div class="p-3 flex items-start gap-2.5 hover:bg-slate-50/70">
+                      <div class="p-3 flex items-start gap-2 hover:bg-slate-50/70">
                         <span class="w-8 h-8 rounded-lg bg-slate-100 text-navy-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${no}</span>
-                        <textarea rows="2" onchange="updateQuestionItemText('${tab}', ${gi}, ${sgi}, ${ii}, this.value)"
+                        <textarea rows="2" oninput="updateQuestionItemText('${tab}', ${gi}, ${sgi}, ${ii}, this.value)"
+                          placeholder="กรอกข้อความข้อคำถามย่อย..."
                           class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-navy-600">${esc(it.text)}</textarea>
-                        <button type="button" onclick="deleteQuestionItem('${tab}', ${gi}, ${sgi}, ${ii})" title="ลบข้อคำถามนี้"
-                          class="px-2.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs shrink-0">
-                          <i class="fa-solid fa-trash-can"></i>
-                        </button>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="moveQuestionItem('${tab}', ${gi}, ${sgi}, ${ii}, -1)" ${itemUp ? '' : 'disabled'} title="เลื่อนข้อขึ้น"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-[11px] disabled:opacity-35">
+                            <i class="fa-solid fa-chevron-up"></i>
+                          </button>
+                          <button type="button" onclick="moveQuestionItem('${tab}', ${gi}, ${sgi}, ${ii}, 1)" ${itemDown ? '' : 'disabled'} title="เลื่อนข้อลง"
+                            class="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-[11px] disabled:opacity-35">
+                            <i class="fa-solid fa-chevron-down"></i>
+                          </button>
+                          <button type="button" onclick="deleteQuestionItem('${tab}', ${gi}, ${sgi}, ${ii})" title="ลบข้อคำถามนี้"
+                            class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs">
+                            <i class="fa-solid fa-trash-can"></i>
+                          </button>
+                        </div>
                       </div>`;
-                  }).join('') || '<div class="p-3 text-xs text-slate-400 text-center">ยังไม่มีข้อคำถามในประเด็นนี้</div>'}
+                  }).join('') || '<div class="p-3 text-xs text-slate-400 text-center">ยังไม่มีข้อคำถามย่อยในหัวข้อนี้ — กด "+ เพิ่มข้อคำถามย่อย"</div>'}
                 </div>
-              </div>
-            `).join('')}
+              </div>`;
+            }).join('') || '<div class="p-4 text-xs text-slate-400 text-center border border-dashed border-slate-200 rounded-xl">ยังไม่มีหัวข้อย่อยในองค์ประกอบนี้ — กดปุ่ม "+ เพิ่มหัวข้อย่อย" ด้านบน</div>'}
           </div>
         </div>`;
     });
+  }
+
+  if (!schema.groups || !schema.groups.length) {
+    editorHtml = '<div class="p-8 text-center text-sm text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">ยังไม่มีองค์ประกอบหลักในระยะนี้ กดปุ่ม "+ เพิ่มองค์ประกอบหลัก" ด้านบนเพื่อเริ่มต้น</div>';
   }
 
   const totalAll = countDraftPhase('components') + countDraftPhase('phase1') + countDraftPhase('phase2') + countDraftPhase('phase3');
@@ -3748,12 +4150,16 @@ function renderAdminQuestionsManager(main) {
     <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
       <div class="px-6 py-4 bg-gradient-to-r from-navy-800 to-navy-700 text-white flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-bold"><i class="fa-solid fa-pen-to-square text-sky-300 mr-2"></i>จัดการข้อคำถามแบบประเมินหลักสูตร (รวม ${totalAll} ข้อ)</h2>
-          <p class="text-xs text-slate-300 mt-0.5">เพิ่ม ลบ หรือแก้ไขข้อความข้อคำถามการประเมินได้ทุกระยะ</p>
+          <h2 class="text-lg font-bold"><i class="fa-solid fa-pen-to-square text-sky-300 mr-2"></i>จัดการเครื่องมือและข้อคำถาม: ${esc(currMeta.short)} (รวม ${totalAll} ข้อ)</h2>
+          <p class="text-xs text-slate-300 mt-0.5">${esc(currMeta.name)} — เพิ่ม แก้ไข ลบ และสลับลำดับได้ทั้งองค์ประกอบหลัก หัวข้อย่อย และข้อคำถามย่อย</p>
         </div>
         <div class="flex flex-wrap gap-2">
+          ${currKey !== 'basic2551' ? `
+            <button type="button" onclick="copyQuestionsFromBasic2551()" class="px-3.5 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-300/30 text-white text-xs font-semibold">
+              <i class="fa-regular fa-copy mr-1.5"></i> คัดลอกโครงสร้างจากแกนกลาง 2551
+            </button>` : ''}
           <button type="button" onclick="resetQuestionBankToDefault()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">
-            <i class="fa-solid fa-rotate-left mr-1.5"></i> คืนค่ามาตรฐาน (79 ข้อ)
+            <i class="fa-solid fa-rotate-left mr-1.5"></i> คืนค่ามาตรฐานชุดนี้
           </button>
           <button type="button" onclick="saveAdminQuestionBank()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow">
             <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกข้อคำถามทั้งหมด
@@ -3762,6 +4168,21 @@ function renderAdminQuestionsManager(main) {
       </div>
 
       <div class="p-5 space-y-5">
+        <!-- 4-Curriculum Selector -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-bold text-slate-700"><i class="fa-solid fa-layer-group text-navy-600 mr-1.5"></i>เลือกหลักสูตรที่ต้องการจัดการเครื่องมือประเมิน:</div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+            ${CURRICULA_META.map(cm => {
+              const active = cm.key === currKey;
+              return `<button type="button" onclick="switchQuestionEditorCurriculum('${cm.key}')"
+                class="px-3 py-2.5 rounded-xl border text-left transition ${active ? 'bg-navy-800 text-white border-navy-800 shadow-sm' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'}">
+                <div class="text-xs font-bold">${esc(cm.short)}</div>
+                <div class="text-[10px] truncate ${active ? 'text-sky-200' : 'text-slate-500'}">${esc(cm.name)}</div>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           ${PHASE_META.map(m => {
             const active = m.key === tab;
@@ -3774,10 +4195,26 @@ function renderAdminQuestionsManager(main) {
           }).join('')}
         </div>
 
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-sky-50/70 border border-sky-200/80 rounded-xl px-4 py-2.5">
+          <div class="text-xs text-navy-900 font-semibold">
+            <i class="fa-solid fa-sitemap text-navy-600 mr-1.5"></i>
+            โครงสร้างระยะนี้: <strong>${(schema.groups || []).length}</strong> องค์ประกอบหลัก • รวม <strong>${countDraftPhase(tab)}</strong> ข้อคำถามย่อย
+          </div>
+          <button type="button" onclick="addQuestionGroup('${tab}')" class="px-3.5 py-1.5 rounded-lg bg-navy-700 hover:bg-navy-800 text-white text-xs font-bold shadow-xs">
+            <i class="fa-solid fa-plus mr-1.5"></i> เพิ่มองค์ประกอบหลัก
+          </button>
+        </div>
+
         <div class="space-y-4">${editorHtml}</div>
 
+        <div class="flex justify-center">
+          <button type="button" onclick="addQuestionGroup('${tab}')" class="px-4 py-2 rounded-xl border-2 border-dashed border-navy-300 hover:border-navy-600 hover:bg-sky-50 text-navy-800 text-xs font-bold transition">
+            <i class="fa-solid fa-plus mr-1.5"></i> เพิ่มองค์ประกอบหลักใหม่ในระยะนี้
+          </button>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
-          <span class="text-xs text-slate-500"><i class="fa-solid fa-circle-info mr-1 text-navy-600"></i>เมื่อกดบันทึก ข้อคำถามและจำนวนข้อในมุมมองโรงเรียนและรายงานสรุปผลจะอัปเดตทันที</span>
+          <span class="text-xs text-slate-500"><i class="fa-solid fa-circle-info mr-1 text-navy-600"></i>เมื่อกดบันทึก โครงสร้างองค์ประกอบหลัก หัวข้อย่อย และข้อคำถามในมุมมองโรงเรียนและรายงานสรุปผลจะอัปเดตทันที</span>
           <button type="button" onclick="saveAdminQuestionBank()" class="px-5 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-800 text-white text-sm font-semibold shadow">
             <i class="fa-solid fa-floppy-disk mr-1.5"></i> บันทึกข้อคำถามทั้งหมด
           </button>
@@ -3786,11 +4223,109 @@ function renderAdminQuestionsManager(main) {
     </div>`;
 }
 
+function switchQuestionEditorCurriculum(currKey) {
+  STATE.questionEditorCurriculum = currKey;
+  STATE.questionEditorDraft = null;
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+}
+
+async function copyQuestionsFromBasic2551() {
+  const currKey = STATE.questionEditorCurriculum || 'basic2551';
+  if (!(await showConfirmDialog(`คัดลอกโครงสร้างและข้อคำถามทั้งหมดจากหลักสูตรแกนกลาง 2551 มาเป็นต้นแบบสำหรับ ${getCurriculumMeta(currKey).short} ใช่หรือไม่?\n(คุณสามารถแก้ไข เพิ่ม หรือลบองค์ประกอบและข้อคำถามก่อนกดบันทึกได้)`, { title: 'ยืนยันการคัดลอกโครงสร้าง', confirmText: 'คัดลอกโครงสร้าง', danger: false }))) return;
+  const clone = JSON.parse(JSON.stringify(SCHEMA_BY_CURRICULUM.basic2551));
+  clone._currKey = currKey;
+  STATE.questionEditorDraft = clone;
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+  toast('คัดลอกโครงสร้างเรียบร้อย กดปุ่ม "บันทึกข้อคำถามทั้งหมด" เพื่อบันทึกใช้งาน', 'info');
+}
+
 function switchQuestionEditorTab(tabKey) {
   STATE.questionEditorTab = tabKey;
   renderAdminQuestionsManager(document.getElementById('mainContent'));
 }
 
+// --- องค์ประกอบหลัก (Group) ---
+function updateQuestionGroupName(phaseKey, gi, newVal) {
+  const g = STATE.questionEditorDraft[phaseKey].groups[gi];
+  if (g) g.name = newVal;
+}
+
+function addQuestionGroup(phaseKey) {
+  const groups = STATE.questionEditorDraft[phaseKey].groups;
+  const nextNum = groups.length + 1;
+  if (phaseKey === 'components') {
+    groups.push({
+      name: `องค์ประกอบที่ ${nextNum} (คลิกเพื่อแก้ไขชื่อองค์ประกอบหลัก)`,
+      items: [{ no: 0, text: 'ข้อคำถามย่อยที่ 1 (คลิกเพื่อแก้ไขข้อความ)' }]
+    });
+  } else {
+    groups.push({
+      name: `องค์ประกอบหลักที่ ${nextNum} (คลิกเพื่อแก้ไขชื่อองค์ประกอบหลัก)`,
+      subgroups: [{
+        name: `${nextNum}.1 หัวข้อย่อย (คลิกเพื่อแก้ไขชื่อหัวข้อย่อย)`,
+        items: [{ no: 0, text: 'ข้อคำถามย่อยที่ 1 (คลิกเพื่อแก้ไขข้อความ)' }]
+      }]
+    });
+  }
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+}
+
+async function deleteQuestionGroup(phaseKey, gi) {
+  const groups = STATE.questionEditorDraft[phaseKey].groups;
+  const g = groups[gi];
+  if (!g) return;
+  if (!(await showConfirmDialog(`ยืนยันการลบองค์ประกอบหลัก "${g.name}" พร้อมหัวข้อย่อยและข้อคำถามทั้งหมดในหมวดนี้ใช่หรือไม่?`, { title: 'ยืนยันการลบองค์ประกอบหลัก', confirmText: 'ลบองค์ประกอบ', danger: true }))) return;
+  groups.splice(gi, 1);
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+}
+
+function moveQuestionGroup(phaseKey, gi, delta) {
+  const groups = STATE.questionEditorDraft[phaseKey].groups;
+  const target = gi + delta;
+  if (target < 0 || target >= groups.length) return;
+  const [moved] = groups.splice(gi, 1);
+  groups.splice(target, 0, moved);
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+}
+
+// --- หัวข้อย่อย / ประเด็นย่อย (Subgroup) ---
+function updateQuestionSubgroupName(phaseKey, gi, sgi, newVal) {
+  const sg = STATE.questionEditorDraft[phaseKey].groups[gi]?.subgroups?.[sgi];
+  if (sg) sg.name = newVal;
+}
+
+function addQuestionSubgroup(phaseKey, gi) {
+  const g = STATE.questionEditorDraft[phaseKey].groups[gi];
+  if (!g) return;
+  if (!Array.isArray(g.subgroups)) g.subgroups = [];
+  const nextSub = g.subgroups.length + 1;
+  g.subgroups.push({
+    name: `${gi + 1}.${nextSub} หัวข้อย่อยใหม่ (คลิกเพื่อแก้ไขชื่อหัวข้อย่อย)`,
+    items: [{ no: 0, text: 'ข้อคำถามย่อยที่ 1 (คลิกเพื่อแก้ไขข้อความ)' }]
+  });
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+}
+
+async function deleteQuestionSubgroup(phaseKey, gi, sgi) {
+  const g = STATE.questionEditorDraft[phaseKey].groups[gi];
+  const sg = g?.subgroups?.[sgi];
+  if (!sg) return;
+  if (!(await showConfirmDialog(`ยืนยันการลบหัวข้อย่อย "${sg.name}" พร้อมข้อคำถามทั้งหมดในหัวข้อนี้ใช่หรือไม่?`, { title: 'ยืนยันการลบหัวข้อย่อย', confirmText: 'ลบหัวข้อย่อย', danger: true }))) return;
+  g.subgroups.splice(sgi, 1);
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+}
+
+function moveQuestionSubgroup(phaseKey, gi, sgi, delta) {
+  const sgs = STATE.questionEditorDraft[phaseKey].groups[gi]?.subgroups;
+  if (!Array.isArray(sgs)) return;
+  const target = sgi + delta;
+  if (target < 0 || target >= sgs.length) return;
+  const [moved] = sgs.splice(sgi, 1);
+  sgs.splice(target, 0, moved);
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+}
+
+// --- ข้อคำถามย่อย (Item) ---
 function updateQuestionItemText(phaseKey, gi, sgi, ii, newVal) {
   const g = STATE.questionEditorDraft[phaseKey].groups[gi];
   const arr = sgi >= 0 ? g.subgroups[sgi].items : g.items;
@@ -3800,42 +4335,59 @@ function updateQuestionItemText(phaseKey, gi, sgi, ii, newVal) {
 function addQuestionItem(phaseKey, gi, sgi) {
   const g = STATE.questionEditorDraft[phaseKey].groups[gi];
   const arr = sgi >= 0 ? g.subgroups[sgi].items : g.items;
-  arr.push({ no: 0, text: 'ข้อคำถามใหม่ (คลิกเพื่อแก้ไขข้อความ)' });
+  arr.push({ no: 0, text: 'ข้อคำถามย่อยใหม่ (คลิกเพื่อแก้ไขข้อความ)' });
   renderAdminQuestionsManager(document.getElementById('mainContent'));
 }
 
-function deleteQuestionItem(phaseKey, gi, sgi, ii) {
+async function deleteQuestionItem(phaseKey, gi, sgi, ii) {
   const g = STATE.questionEditorDraft[phaseKey].groups[gi];
   const arr = sgi >= 0 ? g.subgroups[sgi].items : g.items;
-  if (!confirm('ยืนยันการลบข้อคำถามนี้ใช่หรือไม่?')) return;
+  if (!(await showConfirmDialog('ยืนยันการลบข้อคำถามย่อยนี้ใช่หรือไม่?', { title: 'ยืนยันการลบข้อคำถาม', confirmText: 'ลบข้อคำถาม', danger: true }))) return;
   arr.splice(ii, 1);
   renderAdminQuestionsManager(document.getElementById('mainContent'));
 }
 
+function moveQuestionItem(phaseKey, gi, sgi, ii, delta) {
+  const g = STATE.questionEditorDraft[phaseKey].groups[gi];
+  const arr = sgi >= 0 ? g.subgroups[sgi].items : g.items;
+  const target = ii + delta;
+  if (target < 0 || target >= arr.length) return;
+  const [moved] = arr.splice(ii, 1);
+  arr.splice(target, 0, moved);
+  renderAdminQuestionsManager(document.getElementById('mainContent'));
+}
+
 async function saveAdminQuestionBank() {
-  const rows = flattenSchemaToRows(STATE.questionEditorDraft);
+  const currKey = STATE.questionEditorCurriculum || 'basic2551';
+  renumberSchema(STATE.questionEditorDraft);
+  const rows = flattenSchemaToRows(STATE.questionEditorDraft).map(r => ({ ...r, curriculumType: currKey }));
   if (!rows.length) { toast('ต้องมีข้อคำถามอย่างน้อย 1 ข้อ', 'warn'); return; }
-  showLoader('กำลังบันทึกข้อคำถาม...');
+  showLoader('กำลังบันทึกโครงสร้างและข้อคำถาม...');
   try {
-    const res = await callServer('saveQuestionBankRows', rows);
+    const res = await callServer('saveQuestionBankRows', currKey, rows);
     if (res.success) {
-      applyCustomQuestions(rows);
-      STATE.questionEditorDraft = JSON.parse(JSON.stringify(EVAL_SCHEMA));
+      const savedCopy = renumberSchema(JSON.parse(JSON.stringify(STATE.questionEditorDraft)));
+      delete savedCopy._currKey;
+      SCHEMA_BY_CURRICULUM[currKey] = savedCopy;
+      if (STATE.activeCurriculum === currKey) setActiveCurriculumSchema(currKey);
+      STATE.questionEditorDraft = null;
       renderSidebar();
       renderAdminQuestionsManager(document.getElementById('mainContent'));
-      toast(res.message || 'บันทึกข้อคำถามเรียบร้อยแล้ว');
+      toast(res.message || 'บันทึกโครงสร้างและข้อคำถามเรียบร้อยแล้ว');
     } else toast(res.message || 'บันทึกข้อคำถามไม่สำเร็จ', 'error');
   } finally { hideLoader(); }
 }
 
 async function resetQuestionBankToDefault() {
-  if (!confirm('ยืนยันการคืนค่าข้อคำถามทั้งหมดกลับเป็นแบบประเมินมาตรฐาน 79 ข้อตามเอกสารต้นฉบับใช่หรือไม่?')) return;
+  const currKey = STATE.questionEditorCurriculum || 'basic2551';
+  if (!(await showConfirmDialog(`ยืนยันการคืนค่าข้อคำถามมาตรฐานของ "${getCurriculumMeta(currKey).short}" ใช่หรือไม่?`, { title: 'ยืนยันการคืนค่ามาตรฐาน', confirmText: 'คืนค่ามาตรฐาน', danger: true }))) return;
   showLoader('กำลังคืนค่าข้อคำถามมาตรฐาน...');
   try {
-    const res = await callServer('resetQuestionBankDefault');
+    const res = await callServer('resetQuestionBankDefault', currKey);
     if (res.success) {
-      applyCustomQuestions([]);
-      STATE.questionEditorDraft = JSON.parse(JSON.stringify(EVAL_SCHEMA));
+      SCHEMA_BY_CURRICULUM[currKey] = buildStarterSchemaFor(currKey);
+      if (STATE.activeCurriculum === currKey) setActiveCurriculumSchema(currKey);
+      STATE.questionEditorDraft = null;
       renderSidebar();
       renderAdminQuestionsManager(document.getElementById('mainContent'));
       toast(res.message || 'คืนค่าข้อคำถามมาตรฐานเรียบร้อยแล้ว');
@@ -3877,7 +4429,7 @@ function renderAdminExcelImport(main) {
           </div>
           <div class="overflow-x-auto max-h-80 border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-100 sticky top-0"><tr><th class="px-3 py-2">#</th><th class="px-3 py-2">รหัส 8 หลัก</th><th class="px-3 py-2">ชื่อโรงเรียน</th><th class="px-3 py-2">อำเภอ</th><th class="px-3 py-2">นักเรียน/ครู</th><th class="px-3 py-2">ผู้บริหาร</th><th class="px-3 py-2">สถานะ</th></tr></thead>
+              <thead class="bg-slate-100 sticky top-0"><tr><th class="px-3 py-2">#</th><th class="px-3 py-2">รหัส 8 หลัก</th><th class="px-3 py-2">ชื่อโรงเรียน / เครือข่าย</th><th class="px-3 py-2">หลักสูตรที่ใช้ (ติ๊กปรับได้ก่อนนำเข้า)</th><th class="px-3 py-2">สถานะ</th></tr></thead>
               <tbody id="excelPreviewBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
@@ -3888,8 +4440,8 @@ function renderAdminExcelImport(main) {
 
 function downloadExcelTemplate() {
   const sample = [
-    { 'รหัสโรงเรียน': '80040101', 'ชื่อโรงเรียน': 'โรงเรียนบ้านตัวอย่าง 1', 'เครือข่ายพัฒนาคุณภาพการศึกษา': 'ท่าศาลา 1', 'ตำบล': 'ท่าศาลา', 'อำเภอ': 'ท่าศาลา', 'จำนวนนักเรียน': 250, 'จำนวนครู': 16, 'ชื่อผู้บริหาร': 'นายตัวอย่าง ใจดี', 'ชื่อหัวหน้าฝ่ายวิชาการ': 'นางสาววิชาการ ดีเด่น' },
-    { 'รหัสโรงเรียน': '80040102', 'ชื่อโรงเรียน': 'โรงเรียนบ้านตัวอย่าง 2', 'เครือข่ายพัฒนาคุณภาพการศึกษา': 'สิชล 1', 'ตำบล': 'สิชล', 'อำเภอ': 'สิชล', 'จำนวนนักเรียน': 180, 'จำนวนครู': 12, 'ชื่อผู้บริหาร': 'นางตัวอย่าง มั่นคง', 'ชื่อหัวหน้าฝ่ายวิชาการ': 'นายพัฒนา การเรียน' }
+    { 'รหัสโรงเรียน': '80040101', 'ชื่อโรงเรียน': 'โรงเรียนบ้านตัวอย่าง 1', 'เครือข่ายพัฒนาคุณภาพการศึกษา': 'ท่าศาลา 1', 'ปฐมวัย 2560': '1', 'ปฐมวัย 2568': '', 'แกนกลาง 2551': '1', 'ประถมศึกษา 2568': '', 'ตำบล': 'ท่าศาลา', 'อำเภอ': 'ท่าศาลา', 'จำนวนนักเรียน': 250, 'จำนวนครู': 16, 'ชื่อผู้บริหาร': 'นายตัวอย่าง ใจดี', 'ชื่อหัวหน้าฝ่ายวิชาการ': 'นางสาววิชาการ ดีเด่น' },
+    { 'รหัสโรงเรียน': '80040102', 'ชื่อโรงเรียน': 'โรงเรียนบ้านตัวอย่าง 2', 'เครือข่ายพัฒนาคุณภาพการศึกษา': 'สิชล 1', 'ปฐมวัย 2560': '', 'ปฐมวัย 2568': '1', 'แกนกลาง 2551': '', 'ประถมศึกษา 2568': '1', 'ตำบล': 'สิชล', 'อำเภอ': 'สิชล', 'จำนวนนักเรียน': 180, 'จำนวนครู': 12, 'ชื่อผู้บริหาร': 'นางตัวอย่าง มั่นคง', 'ชื่อหัวหน้าฝ่ายวิชาการ': 'นายพัฒนา การเรียน' }
   ];
   const ws = XLSX.utils.json_to_sheet(sample);
   const wb = XLSX.utils.book_new();
@@ -3910,25 +4462,66 @@ function handleExcelFileSelect(input) {
           for (const k of keys) for (const rk of Object.keys(r)) if (rk.trim().toLowerCase().includes(k.toLowerCase())) return String(r[rk] ?? '').trim();
           return '';
         };
+        const isTruthy = v => ['1', 'true', 'yes', 'y', '✓', '✔', 'x', 'ใช้', 'มี'].includes(String(v || '').trim().toLowerCase());
+        const currs = [];
+        const combinedCurr = pick(['หลักสูตรที่ใช้', 'หลักสูตร', 'curricula']);
+        if (combinedCurr) parseCurriculaList(combinedCurr).forEach(k => { if (!currs.includes(k)) currs.push(k); });
+        if (isTruthy(pick(['ปฐมวัย 2560', 'ปฐมวัย2560', 'ece2560']))) currs.push('ece2560');
+        if (isTruthy(pick(['ปฐมวัย 2568', 'ปฐมวัย2568', 'ece2568']))) currs.push('ece2568');
+        if (isTruthy(pick(['แกนกลาง 2551', 'แกนกลาง2551', 'basic2551', '2551']))) currs.push('basic2551');
+        if (isTruthy(pick(['ประถมศึกษา 2568', 'ประถม 2568', 'ประถม2568', 'primary2568']))) currs.push('primary2568');
         return {
           schoolCode: pick(['รหัสโรงเรียน', 'รหัส', 'schoolcode', 'code', 'password']).replace(/\D/g, ''),
           schoolName: pick(['ชื่อโรงเรียน', 'ชื่อสถานศึกษา', 'โรงเรียน', 'schoolname', 'username', 'name']),
-          tambon: pick(['ตำบล', 'tambon']), amphoe: pick(['อำเภอ', 'amphoe']), schoolGroup: normalizeNetworkName(pick(['เครือข่ายพัฒนาคุณภาพการศึกษา', 'เครือข่าย', 'กลุ่มโรงเรียน', 'network', 'group']), pick(['อำเภอ', 'amphoe'])),
+          tambon: pick(['ตำบล', 'tambon']), amphoe: pick(['อำเภอ', 'amphoe']),
+          schoolGroup: normalizeNetworkName(pick(['เครือข่ายพัฒนาคุณภาพการศึกษา', 'เครือข่าย', 'กลุ่มโรงเรียน', 'network', 'group']), pick(['อำเภอ', 'amphoe'])),
           studentsCount: Number(pick(['นักเรียน', 'students']) || 0), teachersCount: Number(pick(['ครู', 'teachers']) || 0),
-          directorName: pick(['ผู้บริหาร', 'ผอ', 'director']), academicHeadName: pick(['วิชาการ', 'academic'])
+          directorName: pick(['ผู้บริหาร', 'ผอ', 'director']), academicHeadName: pick(['วิชาการ', 'academic']),
+          curricula: currs.length ? [...new Set(currs)] : ['basic2551']
         };
       });
       STATE.pendingExcelRows = parsed;
-      const validCnt = parsed.filter(x => x.schoolName && x.schoolCode.length === 8).length;
-      document.getElementById('excelPreviewSummary').innerHTML = `พบทั้งหมด <b>${parsed.length}</b> แถว (ผ่านเกณฑ์รหัส 8 หลัก <b>${validCnt}</b> แถว)`;
-      document.getElementById('excelPreviewBody').innerHTML = parsed.map((x, i) => {
-        const ok = x.schoolName && x.schoolCode.length === 8;
-        return `<tr class="${ok ? '' : 'bg-rose-50'}"><td class="px-3 py-2">${i+1}</td><td class="px-3 py-2 font-mono">${esc(x.schoolCode||'-')}</td><td class="px-3 py-2 font-medium">${esc(x.schoolName||'-')}</td><td class="px-3 py-2">${esc(x.amphoe||'-')}</td><td class="px-3 py-2">${x.studentsCount}/${x.teachersCount}</td><td class="px-3 py-2">${esc(x.directorName||'-')}</td><td class="px-3 py-2">${ok ? '<span class="text-emerald-700 font-semibold">พร้อมนำเข้า</span>' : '<span class="text-rose-600 font-semibold">รหัสไม่ครบ 8 หลัก</span>'}</td></tr>`;
-      }).join('');
+      renderExcelPreviewRows();
       document.getElementById('excelPreviewSection').classList.remove('hidden');
     } catch (err) { toast('อ่านไฟล์ Excel ไม่สำเร็จ: ' + err.message, 'error'); }
   };
   reader.readAsArrayBuffer(file);
+}
+
+function renderExcelPreviewRows() {
+  const parsed = STATE.pendingExcelRows || [];
+  const validCnt = parsed.filter(x => x.schoolName && x.schoolCode.length === 8).length;
+  document.getElementById('excelPreviewSummary').innerHTML = `พบทั้งหมด <b>${parsed.length}</b> แถว (ผ่านเกณฑ์รหัส 8 หลัก <b>${validCnt}</b> แถว) — สามารถติ๊กเลือกหลักสูตรรายโรงเรียนก่อนนำเข้าได้`;
+  document.getElementById('excelPreviewBody').innerHTML = parsed.map((x, i) => {
+    const ok = x.schoolName && x.schoolCode.length === 8;
+    const cList = parseCurriculaList(x.curricula);
+    return `<tr class="${ok ? '' : 'bg-rose-50'}">
+      <td class="px-3 py-2">${i+1}</td>
+      <td class="px-3 py-2 font-mono">${esc(x.schoolCode||'-')}</td>
+      <td class="px-3 py-2"><div class="font-medium">${esc(x.schoolName||'-')}</div><div class="text-[10px] text-slate-500">เครือข่าย${esc(x.schoolGroup||x.amphoe||'-')}</div></td>
+      <td class="px-3 py-2">
+        <div class="flex flex-wrap gap-1.5">
+          ${CURRICULA_META.map(cm => `
+            <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] cursor-pointer ${cList.includes(cm.key) ? cm.badge + ' font-semibold' : 'bg-white border-slate-200 text-slate-500'}">
+              <input type="checkbox" class="w-3 h-3 accent-navy-700" ${cList.includes(cm.key)?'checked':''} onchange="togglePendingExcelCurr(${i}, '${cm.key}', this.checked)" />
+              <span>${esc(cm.short)}</span>
+            </label>`).join('')}
+        </div>
+      </td>
+      <td class="px-3 py-2">${ok ? '<span class="text-emerald-700 font-semibold">พร้อมนำเข้า</span>' : '<span class="text-rose-600 font-semibold">รหัสไม่ครบ 8 หลัก</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function togglePendingExcelCurr(rowIdx, currKey, checked) {
+  const row = STATE.pendingExcelRows[rowIdx];
+  if (!row) return;
+  const set = new Set(parseCurriculaList(row.curricula));
+  if (checked) set.add(currKey);
+  else if (set.size > 1) set.delete(currKey);
+  else { toast('ต้องเลือกอย่างน้อย 1 หลักสูตรต่อโรงเรียน', 'warn'); renderExcelPreviewRows(); return; }
+  row.curricula = Array.from(set);
+  renderExcelPreviewRows();
 }
 
 async function confirmExcelImport() {

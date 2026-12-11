@@ -4651,46 +4651,145 @@ function renderAdminRefProfile(main) {
     </div>`;
 }
 
+function countSchemaPhaseItems(currSchema, phaseKey) {
+  const s = currSchema && currSchema[phaseKey];
+  if (!s || !Array.isArray(s.groups)) return 0;
+  let c = 0;
+  s.groups.forEach(g => {
+    if (Array.isArray(g.items)) c += g.items.length;
+    if (Array.isArray(g.subgroups)) g.subgroups.forEach(sg => { c += (sg.items || []).length; });
+  });
+  return c;
+}
+
+function switchAdminRefCurriculum(currKey, targetPage) {
+  STATE.adminRefCurriculum = currKey;
+  const main = document.getElementById('mainContent');
+  if (targetPage === 'ref_criteria') renderCriteriaGuide(main);
+  else renderAdminRefInstrument(main, targetPage);
+}
+
+function jumpToEditRefCurriculum(currKey, phaseKey) {
+  STATE.questionEditorCurriculum = currKey;
+  STATE.questionEditorTab = phaseKey;
+  STATE.questionEditorDraft = null;
+  navigateTo('admin_questions');
+}
+
+function buildRefCurriculumSelectorHtml(currKey, targetPage, phaseKeyForCount) {
+  return `
+    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+      <div class="text-xs font-bold text-slate-700"><i class="fa-solid fa-layer-group text-navy-600 mr-1.5"></i>เลือกดูโครงสร้างแบบประเมินตามหลักสูตร:</div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        ${CURRICULA_META.map(cm => {
+          const active = cm.key === currKey;
+          const sc = SCHEMA_BY_CURRICULUM[cm.key] || SCHEMA_BY_CURRICULUM.basic2551;
+          const cnt = phaseKeyForCount
+            ? countSchemaPhaseItems(sc, phaseKeyForCount)
+            : (countSchemaPhaseItems(sc, 'phase1') + countSchemaPhaseItems(sc, 'phase2') + countSchemaPhaseItems(sc, 'phase3'));
+          const unit = phaseKeyForCount ? `${cnt} ข้อในระยะนี้` : `รวม 3 ระยะ ${cnt} ข้อ`;
+          return `<button type="button" onclick="switchAdminRefCurriculum('${cm.key}', '${targetPage}')"
+            class="px-3 py-2.5 rounded-xl border text-left transition ${active ? 'bg-navy-800 text-white border-navy-800 shadow-sm' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'}">
+            <div class="text-xs font-bold">${esc(cm.short)}</div>
+            <div class="text-[10px] mt-0.5 ${active ? 'text-sky-200' : 'text-slate-500'}">${esc(unit)}</div>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
 function renderAdminRefInstrument(main, key) {
-  const schema = EVAL_SCHEMA[key];
+  const currKey = STATE.adminRefCurriculum || 'basic2551';
+  const currMeta = getCurriculumMeta(currKey);
+  const currSchema = SCHEMA_BY_CURRICULUM[currKey] || SCHEMA_BY_CURRICULUM.basic2551;
+  const schema = currSchema[key] || { title: '', groups: [] };
+  const totalN = countSchemaPhaseItems(currSchema, key);
+
+  let seq = 1;
   let html = '';
   if (key === 'components') {
-    schema.groups.forEach(g => {
-      html += `<div class="font-bold text-navy-800 bg-sky-50 px-4 py-2 rounded-lg mt-3">${esc(g.name)}</div><ol class="divide-y divide-slate-100 pl-2">`;
-      g.items.forEach(it => { html += `<li class="py-2 text-sm text-slate-700"><b>${it.no}.</b> ${esc(it.text)}</li>`; });
+    (schema.groups || []).forEach(g => {
+      html += `<div class="font-bold text-navy-800 bg-sky-50 px-4 py-2 rounded-lg mt-3">${esc(g.name)} <span class="text-xs font-normal text-slate-500">(${(g.items || []).length} ข้อ)</span></div><ol class="divide-y divide-slate-100 pl-2">`;
+      (g.items || []).forEach(it => { html += `<li class="py-2 text-sm text-slate-700"><b>${seq++}.</b> ${esc(it.text)}</li>`; });
       html += `</ol>`;
     });
   } else {
-    schema.groups.forEach(g => {
+    (schema.groups || []).forEach(g => {
       html += `<div class="font-bold text-navy-900 bg-navy-50 px-4 py-2.5 rounded-lg mt-4">${esc(g.name)}</div>`;
-      g.subgroups.forEach(sg => {
-        html += `<div class="font-semibold text-xs text-slate-600 px-3 pt-3 pb-1">${esc(sg.name)}</div><ol class="divide-y divide-slate-100 pl-4">`;
-        sg.items.forEach(it => { html += `<li class="py-2 text-sm text-slate-700"><b>${it.no}.</b> ${esc(it.text)}</li>`; });
+      (g.subgroups || []).forEach(sg => {
+        html += `<div class="font-semibold text-xs text-slate-600 px-3 pt-3 pb-1">${esc(sg.name)} <span class="font-normal text-slate-400">(${(sg.items || []).length} ข้อ)</span></div><ol class="divide-y divide-slate-100 pl-4">`;
+        (sg.items || []).forEach(it => { html += `<li class="py-2 text-sm text-slate-700"><b>${seq++}.</b> ${esc(it.text)}</li>`; });
         html += `</ol>`;
       });
     });
   }
+  if (!html) {
+    html = '<div class="p-8 text-center text-sm text-slate-400 border border-dashed border-slate-200 rounded-xl">ยังไม่มีข้อคำถามในระยะนี้สำหรับหลักสูตรที่เลือก</div>';
+  }
+
   main.innerHTML = `
-    <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-6 space-y-3">
+    <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-        <div><h2 class="text-lg font-bold text-navy-900">${esc(schema.title)}</h2><p class="text-xs text-slate-500">${esc(schema.subtitle)}</p></div>
-        <button onclick="openQuickSchoolPicker()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold"><i class="fa-solid fa-eye mr-1.5"></i> ทดสอบในมุมมองโรงเรียน</button>
+        <div>
+          <h2 class="text-lg font-bold text-navy-900">${esc(schema.title)}</h2>
+          <p class="text-xs text-slate-500 mt-0.5">ตาม${esc(currMeta.name)} (${totalN} รายการ)</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="jumpToEditRefCurriculum('${currKey}', '${key}')" class="px-3.5 py-2 rounded-xl bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold">
+            <i class="fa-solid fa-pen-to-square mr-1.5"></i> แก้ไขข้อคำถามชุดนี้
+          </button>
+          <button type="button" onclick="openQuickSchoolPicker()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-800 border border-slate-200 text-xs font-semibold">
+            <i class="fa-solid fa-eye mr-1.5"></i> ทดสอบในมุมมองโรงเรียน
+          </button>
+        </div>
       </div>
-      ${html}
+      ${buildRefCurriculumSelectorHtml(currKey, key, key)}
+      <div>${html}</div>
     </div>`;
 }
 
 function renderCriteriaGuide(main) {
+  const currKey = STATE.adminRefCurriculum || 'basic2551';
+  const currMeta = getCurriculumMeta(currKey);
+  const currSchema = SCHEMA_BY_CURRICULUM[currKey] || SCHEMA_BY_CURRICULUM.basic2551;
+  const nComp = countSchemaPhaseItems(currSchema, 'components');
+  const n1 = countSchemaPhaseItems(currSchema, 'phase1');
+  const n2 = countSchemaPhaseItems(currSchema, 'phase2');
+  const n3 = countSchemaPhaseItems(currSchema, 'phase3');
+  const nTotal = n1 + n2 + n3;
+
   main.innerHTML = `
     <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-6 space-y-5">
-      <h2 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-calculator text-amber-500 mr-2"></i>เกณฑ์การแปลความหมายค่าเฉลี่ยและการสรุปผล</h2>
-      <ul class="list-disc pl-5 space-y-1 text-sm text-slate-700">
-        <li><b>ครบถ้วนและคุณภาพสูง:</b> มีครบ 13 รายการ และค่าเฉลี่ย ≥ 4.50</li>
-        <li><b>ครบถ้วนและคุณภาพดี:</b> มีครบ 13 รายการ และค่าเฉลี่ย 3.50 – 4.49</li>
-        <li><b>ควรปรับปรุงเพิ่มเติม:</b> มีครบ 13 รายการแต่ค่าเฉลี่ย &lt; 3.50 หรือ "ไม่มี" ไม่เกิน 2 รายการ</li>
-        <li><b>ต้องแก้ไขเร่งด่วน:</b> มีรายการที่ "ไม่มี" ตั้งแต่ 3 รายการขึ้นไป</li>
-      </ul>
-      <div class="p-4 rounded-xl bg-navy-50 text-navy-900 font-semibold text-center">ค่าเฉลี่ยรวม 3 ระยะ (66 ข้อ) = [ (X̄₁ × 24) + (X̄₂ × 25) + (X̄₃ × 17) ] ÷ 66</div>
+      <div class="border-b border-slate-100 pb-4">
+        <h2 class="text-lg font-bold text-navy-900"><i class="fa-solid fa-calculator text-navy-600 mr-2"></i>เกณฑ์การแปลความหมายค่าเฉลี่ยและการสรุปผล</h2>
+        <p class="text-xs text-slate-500 mt-0.5">แสดงจำนวนข้อและสูตรคำนวณจริงตาม${esc(currMeta.name)}</p>
+      </div>
+      ${buildRefCurriculumSelectorHtml(currKey, 'ref_criteria', '')}
+      <div class="space-y-2">
+        <h3 class="font-bold text-sm text-navy-900">1. เกณฑ์การตัดสินองค์ประกอบหลักสูตร (${nComp} รายการ)</h3>
+        <ul class="list-disc pl-5 space-y-1 text-sm text-slate-700">
+          <li><b>ครบถ้วนและคุณภาพสูง:</b> มีครบ ${nComp} รายการ และค่าเฉลี่ย ≥ 4.50</li>
+          <li><b>ครบถ้วนและคุณภาพดี:</b> มีครบ ${nComp} รายการ และค่าเฉลี่ย 3.50 – 4.49</li>
+          <li><b>ควรปรับปรุงเพิ่มเติม:</b> มีครบ ${nComp} รายการแต่ค่าเฉลี่ย &lt; 3.50 หรือ "ไม่มี" ไม่เกิน 2 รายการ</li>
+          <li><b>ต้องแก้ไขเร่งด่วน:</b> มีรายการที่ "ไม่มี" ตั้งแต่ 3 รายการขึ้นไป</li>
+        </ul>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-bold text-sm text-navy-900">2. สูตรค่าเฉลี่ยรวมถ่วงน้ำหนัก 3 ระยะ (ตามจำนวนข้อจริงของ ${esc(currMeta.short)})</h3>
+        <div class="p-4 rounded-xl bg-navy-50 text-navy-900 font-semibold text-center text-sm">
+          ค่าเฉลี่ยรวม 3 ระยะ (${nTotal} ข้อ) = [ (X̄₁ × ${n1}) + (X̄₂ × ${n2}) + (X̄₃ × ${n3}) ] ÷ ${nTotal || 1}
+        </div>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-bold text-sm text-navy-900">3. เกณฑ์การแปลความหมายระดับคุณภาพ (Best &amp; Kahn เต็ม 5.00)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs text-center">
+          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="font-bold text-emerald-800">4.50 – 5.00</div><div class="text-emerald-700">มากที่สุด (ระดับ 5)</div></div>
+          <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200"><div class="font-bold text-sky-800">3.50 – 4.49</div><div class="text-sky-700">มาก (ระดับ 4)</div></div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200"><div class="font-bold text-amber-800">2.50 – 3.49</div><div class="text-amber-700">ปานกลาง (ระดับ 3)</div></div>
+          <div class="p-2.5 rounded-xl bg-orange-50 border border-orange-200"><div class="font-bold text-orange-800">1.50 – 2.49</div><div class="text-orange-700">น้อย (ระดับ 2)</div></div>
+          <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200"><div class="font-bold text-rose-800">1.00 – 1.49</div><div class="text-rose-700">น้อยที่สุด (ระดับ 1)</div></div>
+        </div>
+      </div>
     </div>`;
 }
 
